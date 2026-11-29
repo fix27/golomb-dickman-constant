@@ -5,12 +5,12 @@
 \usepackage{lmodern}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{booktabs}
-\usepackage[margin=2.6cm]{geometry}
+\usepackage[margin=2.45cm]{geometry}
 \usepackage{microtype}
 \usepackage{enumitem}
-\usepackage[hidelinks]{hyperref}
 \usepackage{xcolor}
 \usepackage{listings}
+\usepackage[hidelinks]{hyperref}
 
 \lstset{
   basicstyle=\ttfamily\small,
@@ -23,6 +23,7 @@
   backgroundcolor=\color{gray!5}
 }
 
+\theoremstyle{plain}
 \newtheorem{lemma}{Lemma}
 \newtheorem{theorem}{Theorem}
 \theoremstyle{remark}
@@ -32,679 +33,1149 @@
 \newcommand{\lam}{\lambda}
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\floor}[1]{\left\lfloor #1 \right\rfloor}
-\DeclareMathOperator{\rad}{rad}
+\newcommand{\ceil}[1]{\left\lceil #1 \right\rceil}
+\newcommand{\Gcal}{\mathcal{G}}
 
 \title{One hundred thousand decimal digits of the Golomb--Dickman constant:\\
-  an interval certificate and its audit status}
+an interval certificate, its audit limits, and digit statistics}
 
 \author{Konstantin N. Pozdnyakov\\
-\small Surgut, Khanty--Mansi Autonomous Okrug --- Yugra, Russia\\
+\small Surgut, Khanty--Mansi Autonomous Okrug -- Yugra, Russia\\
 \small \texttt{fix@inbox.ru}}
 
 \date{29 November 2026}
 
 \begin{document}
-
 \maketitle
 
 \begin{abstract}
-We describe an interval-arithmetic certificate for the first
-100\,000 decimal digits of the Golomb--Dickman constant
+This paper describes an interval-arithmetic computation of the first
+$100\,000$ decimal digits after the decimal point of the Golomb--Dickman
+constant
 \[
-  \lam=\int_0^\infty e^{-u-\Eone(u)}\,du
-      =0.624329988543550870992936383100837244\ldots,
+  \lam=\int_0^\infty \exp\bigl(-u-\Eone(u)\bigr)\,du
+      =0.6243299885435508709929363831008372441796\ldots,
 \]
-where $\Eone$ is the exponential integral. The certificate consists of
-integers $\Lambda_-<\Lambda_+$ and a scale $S=332\,390$ such that
-$\lam\in[\Lambda_-/2^S,\Lambda_+/2^S]$ and
-\[
-  \floor{10^{100000}\Lambda_-/2^S}
-  =\floor{10^{100000}\Lambda_+/2^S}.
-\]
-Thus the digits are \emph{proved by truncation}, not merely computed in
-floating point. The interval width is $10^{-100043.0208}$, which leaves
-$43.0208$ guard digits. The computation evaluates
-$\lam=\int_{\R}G(t)\,dt$ by the trapezoidal rule after the
-Takahashi--Mori substitution, with explicit tail and discretisation bounds
-in the spirit of Trefethen--Weideman and with every node enclosed in an Arb
-ball. The published run uses $6\,503$ chunks and $650\,273$ nodes. We give
-the error budget, the certificate format and a checker that needs only
-exact integer arithmetic, and we report measurements of the resulting digit
-string together with checks of published OEIS and MathWorld claims.
+where $\Eone(u)=\int_u^\infty e^{-s}s^{-1}\,ds$ for $u>0$.
+The supplied certificate contains integers $\Lambda_-<\Lambda_+$ and
+$S=332\,390$ and asserts that
+$\lam\in[\Lambda_-/2^S,\Lambda_+/2^S]$. The two endpoints have the
+same truncation to $100\,000$ decimal places; this was checked directly
+with exact integer arithmetic on the supplied file.
 
-The exact-integer certificate check passes and all $6\,503$ checkpoint
-chunks pass the structural audit. A full independent Arb re-audit of all
-nodes was \emph{not} run: $16$ chunks ($1\,573$ nodes) were recomputed,
-all contained, and the right tail ($391$ chunks, $78\,073$ nodes) was
-cross-checked against an older independent run of the same plan. The
-published run was executed through the wrapper \texttt{gd\_27\_turbo.py},
-which changes three resource-selection functions of
-\texttt{golomb\_dickman\_27.py} in memory; the certificate metadata records
-the hash of the producer, not of the wrapper. The three changes were tested
-for equivalence on samples, not proved. The result is therefore conditional
-on the producing program and on Arb; it is not a formalisation in a proof
-assistant, and no claim about normality is made. The $75\,000$-, $50\,000$-
-and $40\,000$-digit certificates are kept unchanged as previous results.
+The numerical method applies the exponentially convergent trapezoidal
+rule after a double-exponential change of variables. It combines
+explicit tail bounds, a strip-analyticity bound, and Arb ball enclosures
+for the quadrature nodes. The run used $6\,503$ chunks and $650\,273$
+nodes, and took $21$~h $11$~min of wall-clock time. The error budget and the chunk
+audit are reproduced below, together with the limitations of the
+available verification. In particular, a complete independent Arb
+recomputation of all nodes has not been performed, and the run used a
+wrapper that changed three resource-selection functions in memory.
+Consequently, the integer certificate check alone does not prove that
+its interval contains $\lam$; that conclusion remains conditional on
+the validity and provenance of the node enclosures and checkpoint sums.
+
+The paper also studies the digit string. It reports digit
+frequencies, non-overlapping $n$-gram goodness-of-fit tests, overlapping
+$n$-gram coverage, runs, the Earls sequence, pan-digital windows, and
+block-to-block homogeneity. These are descriptive statistical checks.
+They do not prove that the decimal expansion is normal or random.
 \end{abstract}
 
 \tableofcontents
 
 \section{Introduction}
 
-The Golomb--Dickman constant $\lam$ is the mean value of the largest
-prime factor of a random integer, normalised by the integer, and the
-limiting density of integers whose largest prime factor is at most
-$n^{1/u}$. Dickman introduced the associated function in 1930
-\cite{dickman1930}; the constant is the integral of
-$F(u)=e^{-u-\Eone(u)}$ over $u\ge0$. It appears in the analysis of
-random permutations, in collision probabilities for hashing and in
-number-theoretic sieving; see \cite{debruijn1951} for the classical
-asymptotic analysis.
+The Golomb--Dickman constant $\lam$ is a limiting constant in several
+probabilistic and number-theoretic settings. If $L_n$ denotes the length
+of the longest cycle in a uniformly random permutation of $n$ objects,
+then
+\[
+  \lam=\lim_{n\to\infty}\frac{\mathbb{E}[L_n]}{n}.
+\]
+It also gives the limiting mean logarithmic exponent of the largest prime
+factor. If $P^+(m)$ is the largest prime factor of $m$, then
+\[
+  \lam=\lim_{x\to\infty}
+  \frac{1}{x\log x}\sum_{2\le m\le x}\log P^+(m).
+\]
+Thus the relevant normalisation is by $\log x$, not by the integer $m$
+itself. The constant is also connected with the Dickman function, which
+describes the limiting density of integers whose prime factors are all
+small relative to the integer; see \cite{dickman1930,debruijn1951,mathworldConstant}.
+Its decimal expansion is OEIS sequence A084945 \cite{oeisA084945}.
 
-Numerical values are collected in OEIS A084945 \cite{oeisA084945} and on
-the MathWorld page \emph{Golomb--Dickman Constant Digits}
-\cite{mathworld}. Before the work reported here the repository carried a
-verified $75\,000$-digit certificate and a b-file with terms
-$n=0,\ldots,74999$, while MathWorld quoted $15\,000$ digits (2013).
-The present computation extends the verified decimal expansion to
-$100\,000$ digits and supplies a certificate that makes the extension
-independent of any particular floating-point implementation. The
-$75\,000$-, $50\,000$- and $40\,000$-digit runs are retained in the
-repository byte-for-byte as previous results; their certificates, digit
-files and b-files were not modified.
+We use the integral representation
+\begin{equation}
+  \label{eq:lambda}
+  \lam=\int_0^\infty F(u)\,du,
+  \qquad
+  F(u)=\exp\bigl(-u-\Eone(u)\bigr).
+\end{equation}
+The first $100\,000$ digits studied here are supplied in
+\texttt{golomb\_dickman\_100000\_certified.txt}. The file has four lines:
+a header comment; a comment line carrying $S$ and $\Lambda_-$
+(\texttt{S=...\ lam\_lo=...}); a comment line carrying $\Lambda_+$
+(\texttt{lam\_hi=...}); and a line beginning with \texttt{0.} followed by
+exactly $100\,000$ digits. Throughout the paper, digit positions start at
+$1$ immediately after the decimal point. The initial zero to the left of
+the decimal point is not counted.
 
-The contribution is deliberately narrow. We do not claim a new algorithm:
-the method is the exponentially convergent trapezoidal rule
-\cite{TW2014} applied after a substitution that removes the double
-exponential decay, with the exponential integral evaluated by a Stieltjes
-continued fraction \cite{stieltjes1894}. The contribution is (a) a complete
-error budget at $D=100\,000$ digits, (b) an integer certificate whose
-verification needs only exact arithmetic, and (c) a reproducible artefact
-set, including checkpoints and a dependency-free verifier. We also state
-plainly which independent checks were and were not carried out.
+The contribution is threefold:
+\begin{enumerate}[leftmargin=1.6em]
+\item an interval-arithmetic computation plan and an integer endpoint
+  certificate for $100\,000$ decimal places;
+\item an explicit account of which parts of the computational result
+  have been checked and which remain conditional;
+\item a reproducible statistical description of the $100\,000$-digit
+  string, with appropriate distinctions between overlapping windows,
+  independent samples, and heuristic reference models.
+\end{enumerate}
 
-\paragraph{A provenance caveat.}
-The published run was executed through \texttt{gd\_27\_turbo.py}, a
-wrapper that imports \texttt{golomb\_dickman\_27.py} and replaces three
-module-level functions in memory: the series block size
-(\texttt{RS\_M}=64 instead of 32), the continued-fraction threshold
-(\texttt{cf} disabled for $D>5000$), and the asymptotic truncation index
-(\texttt{asym\_K} by binary search instead of a linear scan). The
-certificate metadata records the SHA-256 of \texttt{golomb\_dickman\_27.py},
-not of the wrapper, so these changes are invisible in the certificate. We
-tested them on samples in Section~\ref{sec:verification}; the tests are
-evidence, not a proof of equivalence for all inputs.
+\paragraph{Scope and status.}
+The word \emph{certificate} below refers to the supplied integer interval
+and its claimed derivation. The exact-integer check establishes that the
+printed decimal string is the common truncation of the two stored
+endpoints. It does not, by itself, establish that the true constant lies
+between those endpoints. That latter statement requires the analytical
+bounds and the correctness, completeness, and provenance of the Arb node
+enclosures. The independent replay of all nodes has not been completed;
+this limitation is stated explicitly in Section~\ref{sec:audit}.
 
 \paragraph{Notation.}
-$\Eone(u)=\int_u^\infty e^{-s}s^{-1}ds$; $\gamma$ is Euler's constant;
-$D$ is the number of certified decimal digits, $G$ the number of guard
-digits, and $S$ the binary scale of the certificate.
+$\Eone(u)=\int_u^\infty e^{-s}s^{-1}\,ds$ for real $u>0$;
+$\gamma$ is Euler's constant; $D$ is the number of decimal digits after
+the point; $S$ is the binary scale of the integer certificate; and
+$E_{\mathrm{bits}}$ is the node-radius exponent used by the producer.
 
-\section{The integral and the substitution}
+\section{The integral and the double-exponential substitution}
+
+For $u>0$, the standard expansion of the exponential integral gives
+\cite[5.1.11]{AS1964}
+\[
+  \Eone(u)=-\gamma-\log u-
+  \sum_{k=1}^{\infty}\frac{(-u)^k}{k\,k!}.
+\]
+Substituting this into \eqref{eq:lambda} yields the entire-function
+representation
+\begin{equation}
+  \label{eq:Fseries}
+  F(z)=e^\gamma z\exp\!\left(
+    -2z+\sum_{k=2}^{\infty}\frac{(-z)^k}{k\,k!}
+  \right),\qquad z\in\mathbb{C}.
+\end{equation}
+For real $u>0$,
+\begin{equation}
+  \label{eq:Fbounds}
+  0<F(u)<\min\{e^\gamma u,e^{-u}\}.
+\end{equation}
+The first inequality in \eqref{eq:Fbounds} follows from
+$\Eone(u)+\log u+\gamma=\int_0^u(1-e^{-s})s^{-1}\,ds>0$; the second
+follows from $\Eone(u)>0$.
 
 Set
 \begin{equation}
-  F(u)=e^{-u-\Eone(u)},\qquad \lam=\int_0^\infty F(u)\,du .
-\end{equation}
-For $u>0$ one has $0<F(u)<\min(e^\gamma u,\,e^{-u})$, and $F$ extends to
-an entire function of $u$ through
-\begin{equation}
-  F(u)=e^{\gamma}u\exp\!\Bigl(-2u+\sum_{k\ge2}\frac{(-u)^k}{k\,k!}\Bigr),
-  \label{eq:Fseries}
-\end{equation}
-which follows from the classical expansion of $\Eone$
-\cite[5.1.11]{AS1964}.
-
-The integrand decays like $e^{-u}$ on the right and like $u$ on the
-left, so the trapezoidal rule converges only algebraically. The
-Takahashi--Mori substitution
-\begin{equation}
-  u=u(t)=\exp\bigl(t-e^{-t}\bigr),\qquad t\in\R,
   \label{eq:subst}
+  u=u(t)=\exp(t-e^{-t}),\qquad t\in\R.
 \end{equation}
-is an increasing bijection $\R\to(0,\infty)$ with
-$du=u(t)(1+e^{-t})\,dt$. Hence
+This is a strictly increasing bijection from $\R$ to $(0,\infty)$ and
+\[
+  u'(t)=u(t)(1+e^{-t}).
+\]
+Consequently,
 \begin{equation}
-  \lam=\int_{\R}G(t)\,dt,\qquad
-  G(t)=F(u(t))\,u(t)\,(1+e^{-t}),
   \label{eq:G}
-\end{equation}
-and $G$ decays double exponentially at both ends,
-$G(t)=O(e^{-e^{|t|}})$.
-
-Two elementary tail identities are used below. For every $t_0$,
-\begin{equation}
-  \int_{t_0}^{\infty}u\,e^{-u}(1+e^{-t})\,dt=e^{-u(t_0)},\qquad
-  \int_{-\infty}^{t_0}e^{\gamma}u^2(1+e^{-t})\,dt
-  =\tfrac12 e^{\gamma}u(t_0)^2 .
-  \label{eq:tails}
-\end{equation}
-They follow by the substitution $u=u(t)$ and the bounds of
-\eqref{eq:Fseries}.
-
-\section{Quadrature with explicit bounds}
-
-Fix a step $h>0$ and integers $K_L,K_R$ with $u(K_Rh)\ge1$. Write
-\begin{equation}
-  Q_h=h\sum_{k=-K_L}^{K_R}G(kh).
-\end{equation}
-
-\begin{lemma}[Truncation]
-\label{lem:tail}
-With $G$ as in \eqref{eq:G},
-\begin{equation}
-  0\le h\!\!\sum_{k>K_R}\!G(kh)\le e^{-u(K_Rh)},\qquad
-  0\le h\!\!\sum_{k<-K_L}\!G(kh)\le \tfrac12 e^{\gamma}u(-K_Lh)^2 .
-\end{equation}
-\end{lemma}
-
-\begin{proof}
-By \eqref{eq:Fseries}, $0<G\le g_R:=ue^{-u}(1+e^{-t})$ and
-$0<G\le g_L:=e^\gamma u^2(1+e^{-t})$. The function $g_R$ decreases for
-$u\ge1$, so $hg_R(kh)\le\int_{(k-1)h}^{kh}g_R$ and the right tail is at
-most $\int_{K_Rh}^\infty g_R=e^{-u(K_Rh)}$ by \eqref{eq:tails}. For
-$g_L$ one has $\frac{d}{dt}\log g_L=2(1+e^{-t})-e^{-t}/(1+e^{-t})>0$, so
-$hg_L(kh)\le\int_{kh}^{(k+1)h}g_L$ and the left tail is at most
-$\frac12e^\gamma u(-K_Lh)^2$.
-\end{proof}
-
-\begin{lemma}[Discretisation]
-\label{lem:disc}
-Let $d=7/5$, $c=\cos d>0$, and suppose $G$ is analytic in the strip
-$|\operatorname{Im}z|<d$ with
-$\int_\R|G(x+iy)|\,dx\le M$ there. Then
-\begin{equation}
-  \Bigl|\lam-Q_h\Bigr|
-  \le B_{\mathrm{disc}}+\tau_R+\tau_L,
+  \lam=\int_{-\infty}^{\infty}\Gcal(t)\,dt,
   \qquad
-  B_{\mathrm{disc}}=\frac{2M}{e^{2\pi d/h}-1},
+  \Gcal(t)=F(u(t))u(t)(1+e^{-t}).
 \end{equation}
-where $\tau_R,\tau_L$ are the tail bounds of Lemma~\ref{lem:tail}.
+Since $F$ is entire and $u(z)=\exp(z-e^{-z})$ is entire, $\Gcal$ is
+entire. On the real axis it decays double-exponentially at both ends.
+More precisely, for every fixed $0<c_0<1$,
+\[
+  \Gcal(t)=O\!\left(\exp(-c_0e^{|t|})\right)
+  \quad (t\to\pm\infty).
+\]
+The constant $c_0$ is included because the right-tail prefactor contains
+powers of $e^t$; the unqualified estimate
+$O(e^{-e^{|t|}})$ would be too strong on that side.
+
+Two exact changes of variables give the tail integrals used below. For
+every real $t_0$,
+\begin{align}
+  \int_{t_0}^{\infty}u(t)e^{-u(t)}(1+e^{-t})\,dt
+    &=e^{-u(t_0)},\label{eq:righttailidentity}\\
+  \int_{-\infty}^{t_0}e^\gamma u(t)^2(1+e^{-t})\,dt
+    &=\tfrac12e^\gamma u(t_0)^2.\label{eq:lefttailidentity}
+\end{align}
+
+\section{Trapezoidal quadrature and explicit error bounds}
+
+Fix a step $h>0$ and integers $K_L,K_R\ge0$ with $u(K_Rh)\ge1$. Define
+\[
+  Q_h=h\sum_{k=-K_L}^{K_R}\Gcal(kh),
+  \qquad
+  Q_\infty=h\sum_{k\in\mathbb{Z}}\Gcal(kh).
+\]
+The infinite trapezoidal sum is used only in the analysis; the computation
+stores the finite sum $Q_h$.
+
+\begin{lemma}[Truncation of the trapezoidal sum]
+\label{lem:tail}
+For $u(K_Rh)\ge1$,
+\begin{align}
+  0&\le h\sum_{k>K_R}\Gcal(kh)
+       \le e^{-u(K_Rh)},\\
+  0&\le h\sum_{k<-K_L}\Gcal(kh)
+       \le \tfrac12e^\gamma u(-K_Lh)^2.
+\end{align}
 \end{lemma}
 
 \begin{proof}
-The quadrature error is bounded by the Trefethen--Weideman trapezoidal
-rule estimate \cite[Thm.~5.1]{TW2014}, and the two tails by
-Lemma~\ref{lem:tail}. The decay required in the strip follows from the
-estimates below.
+By \eqref{eq:Fbounds}, on the real axis
+\[
+  0<\Gcal(t)\le g_R(t):=u(t)e^{-u(t)}(1+e^{-t})
+\]
+and
+\[
+  0<\Gcal(t)\le g_L(t):=e^\gamma u(t)^2(1+e^{-t}).
+\]
+For $u(t)\ge1$, $g_R$ is decreasing, since
+\[
+  \frac{d}{dt}\log g_R(t)
+  =(1+e^{-t})(1-u(t))-
+    \frac{e^{-t}}{1+e^{-t}}<0.
+\]
+Thus the right-hand sum is bounded by the corresponding integral over
+$[K_Rh,\infty)$, which equals $e^{-u(K_Rh)}$ by
+\eqref{eq:righttailidentity}. Also,
+\[
+  \frac{d}{dt}\log g_L(t)
+  =2(1+e^{-t})-\frac{e^{-t}}{1+e^{-t}}>0,
+\]
+so $g_L$ is increasing and the left-hand sum is bounded by the integral
+over $(-\infty,-K_Lh]$. Equation~\eqref{eq:lefttailidentity} gives the
+claimed bound.
 \end{proof}
 
-For $G$ one may take
+\begin{lemma}[Infinite trapezoidal discretisation]
+\label{lem:disc}
+Suppose $\Gcal$ is analytic in the strip $|\operatorname{Im}z|<d$,
+$\Gcal(z)\to0$ uniformly in the strip as $|\operatorname{Re}z|\to\infty$,
+and
+\[
+  \sup_{|y|<d}\int_{-\infty}^{\infty}
+       |\Gcal(x+iy)|\,dx\le M.
+\]
+Then
 \begin{equation}
-  M=M_1+M_2+M_3,
-  \label{eq:M}
+  \label{eq:Bdisc}
+  |\lam-Q_\infty|
+  \le B_{\mathrm{disc}}
+  :=\frac{2M}{e^{2\pi d/h}-1}.
 \end{equation}
-with
+Combining this with Lemma~\ref{lem:tail} gives
+\[
+  Q_h-B_{\mathrm{disc}}\le\lam\le
+  Q_h+B_{\mathrm{disc}}+\tau_L+\tau_R,
+\]
+where $\tau_L=\tfrac12e^\gamma u(-K_Lh)^2$ and
+$\tau_R=e^{-u(K_Rh)}$.
+\end{lemma}
+
+\begin{proof}
+The estimate \eqref{eq:Bdisc} is the strip-analytic trapezoidal-rule
+bound of Trefethen and Weideman \cite[Theorem 5.1]{TW2014}. By
+Lemma~\ref{lem:tail}, the omitted terms in $Q_\infty-Q_h$ are
+nonnegative and have sum at most $\tau_L+\tau_R$. Hence
+$Q_h\le Q_\infty\le Q_h+\tau_L+\tau_R$, and combining this with
+\eqref{eq:Bdisc} proves the displayed enclosure.
+\end{proof}
+
+\subsection{A strip bound for the transformed integrand}
+
+For the run, take
+\[
+  d=\frac75,\qquad c=\cos d>0,
+  \qquad \theta_{\max}=d+e^{-2}\sin d<\frac\pi2.
+\]
+The following explicit constants bound the three parts of the strip:
 \begin{align}
-  M_1&=C_1e^{-2c}\Bigl(\frac1c+\frac1{4c^2}\Bigr),
-  &C_1&=e^{\gamma+2+(e-2)/2},\\
-  M_2&=4e^{\gamma}e^{4}\exp\!\Bigl(2e^2+\tfrac12e^{e^2}\Bigr),\\
-  M_3&=\frac{e^{\,e^{\,e^{-2}-2}}\,(1+e^{-2})\,e^{-\kappa'e^2}}{\kappa'},
-  &\kappa'&=\cos(\theta_{\max})\,e^{-e^{-2}},
+  M_1&=C_1e^{-2c}\left(\frac1c+\frac{1}{4c^2}\right),
+  &C_1&=\exp\!\left(\gamma+2+\frac{e-2}{2}\right),
+  \label{eq:M1}\\
+  M_2&=4e^\gamma e^4
+       \exp\!\left(2e^2+\tfrac12e^{e^2}\right),
+  \label{eq:M2}\\
+  M_3&=\frac{e^{e^{e^{-2}-2}}(1+e^{-2})e^{-\kappa'e^2}}{\kappa'},
+  &\kappa'&=\cos(\theta_{\max})e^{-e^{-2}}.
+  \label{eq:M3}
 \end{align}
-and $\theta_{\max}=d+e^{-2}\sin d<\pi/2$. The three terms bound the
-strips $t\le0$, $0\le t\le2$ and $t\ge2$ respectively. The middle term
-is deliberately crude and gives $M\approx10^{360}$; this is harmless,
-because the discretisation error at $h\approx3.69\times10^{-5}$ is
-smaller than $10^{-103141}$.
+Then
+\begin{equation}
+  \label{eq:M}
+  \sup_{|y|<d}\int_{-\infty}^{\infty}
+        |\Gcal(x+iy)|\,dx\le M_1+M_2+M_3=:M.
+\end{equation}
 
-\paragraph{The constant $M_3$.}
-The factor $e^{e^{e^{-2}-2}}$ is the exponential of the bound
-$e^{e^{-2}-2}=1/e^{2-e^{-2}}$ for $|E_1(u)|$ in the right strip.
-Let $t=x+iy$ with $x\ge2$ and $|y|\le d$, put $w=t-e^{-t}$ and
-$u=e^{w}$. Then
+\paragraph{Left strip: $x\le0$.}
+Write $z=x+iy$ and $r=|u(z)|$. Since $|y|\le d<\pi/2$,
 \[
-  |\operatorname{Im}w|=|y+e^{-x}\sin y|
-  \le d+e^{-2}\sin d=\theta_{\max}<\pi/2,
+  r=\exp(x-e^{-x}\cos y)
+    \le\exp(x-ce^{-x})\le e^{-c}<1.
 \]
-so $|\arg u|\le\theta_{\max}$ and
-$\operatorname{Re}u=|u|\cos(\operatorname{Im}w)\ge|u|\cos\theta_{\max}$.
-For $\operatorname{Re}z>0$ one has
-$E_1(z)=e^{-z}\int_0^\infty e^{-s}/(z+s)\,ds$, hence
-$|E_1(z)|\le e^{-\operatorname{Re}z}/|z|$ because
-$|z+s|\ge|z|$ for $s\ge0$. On this strip
-$|u|=e^{x-e^{-x}\cos y}\ge e^{2-e^{-2}}$, so
+From \eqref{eq:Fseries} and $1/k\le1/2$ for $k\ge2$,
 \[
-  |E_1(u)|\le\frac{1}{|u|}\le e^{e^{-2}-2},
-  \qquad\text{and hence}\qquad
-  |e^{-E_1(u)}|\le e^{e^{e^{-2}-2}} .
+  |F(u)|\le e^\gamma r
+    \exp\!\left(2r+\frac{e^r-1-r}{2}\right)
+    \le C_1r.
 \]
-Together with $|1+e^{-t}|\le1+e^{-2}$ and
-$|e^{-u}|=e^{-\operatorname{Re}u}\le e^{-|u|\cos\theta_{\max}}$ this
-yields
+Also $|1+e^{-z}|\le1+e^{-x}$. Therefore
 \[
-  |G(t)|\le e^{e^{e^{-2}-2}}(1+e^{-2})\,|u|\,
-  e^{-|u|\cos\theta_{\max}} .
+  \int_{-\infty}^0|\Gcal(x+iy)|\,dx
+  \le C_1\int_{-\infty}^0
+      e^{2x-2ce^{-x}}(1+e^{-x})\,dx.
 \]
-Put $\phi(x)=x-e^{-x}\cos y$, so that $|u|=e^{\phi(x)}$ and
-$\phi'(x)=1+e^{-x}\cos y\ge1$. Since $\phi(2)\ge2-e^{-2}$,
+With $v=e^{-x}$, the last integral is
 \[
-  \int_2^\infty|G(x+iy)|\,dx
+  \int_1^\infty e^{-2cv}(v^{-2}+v^{-3})\,dv
+  \le \frac{e^{-2c}}{c}
+  \le e^{-2c}\left(\frac1c+\frac{1}{4c^2}\right),
+\]
+which proves the bound $M_1$.
+
+\paragraph{Middle strip: $0\le x\le2$.}
+Here $r=|u(z)|\le e^2$ and $|1+e^{-z}|\le2$. Again using
+\eqref{eq:Fseries},
+\[
+  |F(u)|\le e^\gamma r
+       \exp\!\left(2e^2+\tfrac12e^{e^2}\right).
+\]
+It follows that
+\[
+  |\Gcal(x+iy)|\le
+  2e^\gamma e^4\exp\!\left(2e^2+\tfrac12e^{e^2}\right).
+\]
+Integrating over an interval of length $2$ gives $M_2$.
+
+\paragraph{Right strip: $x\ge2$.}
+Let $w=z-e^{-z}$ and $u=e^w$. Then
+\[
+  |\operatorname{Im}w|
+  =|y+e^{-x}\sin y|
+  \le d+e^{-2}\sin d=\theta_{\max}<\pi/2.
+\]
+Hence $\operatorname{Re}u\ge|u|\cos\theta_{\max}>0$ and
+$|u|\ge e^{2-e^{-2}}$. For $\operatorname{Re}u>0$,
+\[
+  \Eone(u)=e^{-u}\int_0^\infty\frac{e^{-s}}{u+s}\,ds,
+\]
+so $|\Eone(u)|\le e^{-\operatorname{Re}u}/|u|\le1/|u|$
+and therefore
+\[
+  |e^{-\Eone(u)}|\le e^{e^{e^{-2}-2}}.
+\]
+Put $\phi(x)=x-e^{-x}\cos y$, so $|u|=e^{\phi(x)}$ and
+$\phi'(x)=1+e^{-x}\cos y\ge1$. Thus
+\[
+  \int_2^\infty|\Gcal(x+iy)|\,dx
   \le e^{e^{e^{-2}-2}}(1+e^{-2})
-  \int_{e^{2-e^{-2}}}^\infty e^{-v\cos\theta_{\max}}\,dv
-  =\frac{e^{e^{e^{-2}-2}}(1+e^{-2})e^{-\kappa'e^2}}
-        {\cos\theta_{\max}} .
+       \int_{e^{2-e^{-2}}}^{\infty}
+          e^{-v\cos\theta_{\max}}\,dv.
 \]
-Because $\kappa'=\cos\theta_{\max}e^{-e^{-2}}\le\cos\theta_{\max}$,
-the right-hand side is at most $M_3$ as defined above; the factor
-$e^{e^{-2}}$ between $1/\cos\theta_{\max}$ and $1/\kappa'$ is absorbed
-into the bound. Numerically $M_1=195.0281\ldots$ and
-$M_3=31.8556\ldots$, while $M_2=2.4595654853\ldots\times10^{360}$
-dominates, so $\log_{10}M=360.3908583900\ldots$ as used below.
+The integral is
+$e^{-\cos\theta_{\max}e^{2-e^{-2}}}/\cos\theta_{\max}$.
+Since $\kappa'=\cos\theta_{\max}e^{-e^{-2}}$,
+$1/\cos\theta_{\max}\le1/\kappa'$, and this gives $M_3$.
 
-\section{Enclosing the nodes}
+The three bounds also show that $\Gcal(z)\to0$ uniformly in the strip as
+$|\operatorname{Re}z|\to\infty$, which is the decay hypothesis of
+Lemma~\ref{lem:disc}. Numerically (recomputed at $80$-digit working
+precision),
+\[
+  M_1=195.0281226\ldots,\qquad
+  M_2=2.4595654853\ldots\times10^{360},\qquad
+  M_3=31.85557901\ldots,
+\]
+so $\log_{10}M=360.3908583900\ldots$. The bound is intentionally
+crude; it is nevertheless sufficient for the chosen mesh size.
 
-Every value $G(kh)$ is enclosed in an Arb ball \cite{johansson2017}, and
-the radius of that ball is checked to be below $2^{-E_{\mathrm{bits}}}$;
-the check is part of the postcondition of the node routine, not an
-heuristic. Arb provides midpoint--radius interval arithmetic with
-directed rounding, so each elementary operation widens the enclosure in
-a certified way.
+\section{Certified enclosures of the quadrature nodes}
 
-Three independent representations of $\Eone$ are used, and the routine
-chooses the cheapest one that is guaranteed to reach the target radius.
+For each real node $u=u(kh)>0$, the producer evaluates the transformed
+integrand using Arb ball arithmetic \cite{johansson2017,pythonflint}.
+The accepted ball radius is checked against the target
+$2^{-E_{\mathrm{bits}}}$. The implementation uses three representations
+of the exponential integral and a separate negligible-node branch.
 
 \begin{enumerate}[leftmargin=1.6em]
-\item \emph{Power series.} From \eqref{eq:Fseries} with
-  $a_j=(-u)^j/(j\,j!)$, the ratio test gives
-  $|a_{j+1}/a_j|=uj/(j+1)^2\le u/(j+1)$. If $K+1\ge2u$, the tail is at
-  most $2|a_{K+1}|$; the finite part is summed in Arb and the tail is
-  added as a symmetric interval.
-\item \emph{Stieltjes continued fraction.} For $z>0$,
+\item \emph{Power series near the origin.} Equation~\eqref{eq:Fseries}
+  is evaluated using
+  \[
+    H(u)=\sum_{j=2}^{\infty}a_j,
+    \qquad a_j=\frac{(-u)^j}{j\,j!}.
+  \]
+  The ratio is
+  \[
+    \left|\frac{a_{j+1}}{a_j}\right|
+      =\frac{uj}{(j+1)^2}\le\frac{u}{j+1}.
+  \]
+  If $K+1\ge2u$, the omitted tail beginning with $a_{K+1}$ is bounded
+  by $2|a_{K+1}|$. The finite sum and the outward-rounded tail interval
+  are evaluated in Arb.
+
+\item \emph{Stieltjes continued fraction} \cite{stieltjes1894}. For
+  real $z>0$,
   \begin{equation}
-    e^z\Eone(z)=\frac1z\,g(1/z),\qquad
-    g(x)=\int_0^\infty\frac{e^{-s}}{1+sx}\,ds .
+    e^z\Eone(z)=\frac1z g(1/z),
+    \qquad
+    g(x)=\int_0^\infty\frac{e^{-s}}{1+sx}\,ds.
   \end{equation}
-  The measure $e^{-s}ds$ has moments $m_j=j!$, and Carleman's condition
-  holds, so the Stieltjes transform is determined by its moments. The
-  J-fraction obtained from the Laguerre recurrence compresses to the
-  S-fraction with coefficients $\alpha_{2j-1}=\alpha_{2j}=j>0$. For a
-  positive Stieltjes fraction, consecutive convergents bracket the
-  value; if $D_n$ bounds $|f_n-f_{n-1}|$ in interval arithmetic, then
-  $f_n+[-D_n,D_n]$ contains $e^z\Eone(z)/z$ and hence the node ball.
-\item \emph{Asymptotic expansion.} From
-  $e^u\Eone(u)=\int_0^\infty e^{-s}/(u+s)\,ds$ and the finite geometric
-  identity,
+  The measure $e^{-s}ds$ has moments $m_j=j!$. Its Stieltjes
+  continued fraction has positive coefficients
+  $1,1,2,2,3,3,\ldots$. By the classical bracketing property of
+  positive Stieltjes fractions, consecutive convergents bracket
+  $g(x)$. If an Arb interval bounds the absolute difference of two
+  consecutive convergents by $D_n$, then the interval centred at one
+  convergent with radius $D_n$ contains $g(x)$. The enclosure is then
+  multiplied by $1/z$ with outward rounding to enclose $e^z\Eone(z)$;
+  multiplication by $e^{-z}$ gives an enclosure of $\Eone(z)$ when that
+  quantity is needed.
+
+\item \emph{Asymptotic expansion for large $u$.} From
+  \[
+    e^u\Eone(u)=\int_0^\infty\frac{e^{-s}}{u+s}\,ds
+  \]
+  and the finite geometric identity,
   \begin{equation}
-    e^u\Eone(u)=\sum_{j=0}^{K-1}\frac{(-1)^j j!}{u^{j+1}}+R_K,
-    \qquad |R_K|\le\frac{K!}{u^{K+1}} .
+    e^u\Eone(u)=\sum_{j=0}^{K-1}
+       \frac{(-1)^j j!}{u^{j+1}}+R_K,
+    \qquad |R_K|\le\frac{K!}{u^{K+1}}.
   \end{equation}
-  This is used only where $u$ is large enough for the bound to be below
-  the target radius.
+  This branch is used only when the explicit remainder bound is below
+  the requested radius.
 \end{enumerate}
 
-A fourth branch handles nodes whose value is provably negligible: from
-$0<F(u)<\min(e^\gamma u,e^{-u})$ one gets
-$0<G(t)\le e^\gamma u^2(1+e^{-t})$ for $t<0$ and
-$0<G(t)\le ue^{-u}(1+e^{-t})$ for $t\ge0$. The branch returns $[0,U]$
-only after Arb has certified $U<\varepsilon$; otherwise the regular
-branch is used.
+A fourth branch returns an interval $[0,U]$ for nodes whose contribution
+is provably negligible. By \eqref{eq:Fbounds},
+\[
+  0<\Gcal(t)\le
+  \begin{cases}
+    e^\gamma u(t)^2(1+e^{-t}),&t<0,\\
+    u(t)e^{-u(t)}(1+e^{-t}),&t\ge0.
+  \end{cases}
+\]
+The branch is accepted only after Arb verifies $U<\varepsilon$; otherwise
+the regular evaluation is used.
 
 \begin{remark}
-The choice of branch, the number of series terms and the number of
-continued-fraction levels are made using floating-point estimates.
-Those estimates only select resources. The enclosure and the radius
-check are always performed in Arb; if the requested accuracy is not
-reached, the precision is raised and the node is recomputed, or the
-program aborts. A node is never accepted on the strength of a
-floating-point estimate.
+Floating-point estimates may choose a branch, a truncation index, or a
+working precision. They do not certify a node. A node is accepted only
+when its Arb enclosure and radius postcondition pass. If the target
+radius is not reached, the computation raises precision and retries or
+aborts.
 \end{remark}
 
-\section{The certificate and its error budget}
+\section{Integer certificate and error budget}
+\label{sec:certificate}
 
-Let $S=E_{\mathrm{bits}}+64$. Each accepted node contributes an interval
-$[g_k^-,g_k^+]$ with $G(kh)\in[g_k^-,g_k^+]$ and
-$\rad<2^{-E_{\mathrm{bits}}}$, expressed in integer units of $2^{-S}$.
-The computation stores, for every chunk of nodes, the exact integer sums
-of the lower and upper endpoints. Summing the chunks gives integers
-$L_{\mathrm{sum}}$ and $H_{\mathrm{sum}}$ with
+Let $S=E_{\mathrm{bits}}+64$. For every node, the producer stores integer
+endpoints $g_k^-<g_k^+$ such that
+\[
+  \Gcal(kh)\in[g_k^-2^{-S},g_k^+2^{-S}].
+\]
+Summing the lower and upper endpoints over the finite node range gives
+integers $L_{\mathrm{sum}}$ and $H_{\mathrm{sum}}$ satisfying
+\[
+  h2^{-S}L_{\mathrm{sum}}\le Q_h\le
+  h2^{-S}H_{\mathrm{sum}}.
+\]
+The outward integer corrections are
+\begin{align}
+  B&=\floor{B_{\mathrm{disc}}2^S}+1,\\
+  T_R&=\floor{\tau_R2^S}+1,\\
+  T_L&=\floor{\tau_L2^S}+1,
+\end{align}
+and the published certificate endpoints are
 \begin{equation}
-  h\,2^{-S}L_{\mathrm{sum}}\le Q_h\le h\,2^{-S}H_{\mathrm{sum}} .
-\end{equation}
-The certificate then records
-\begin{equation}
-  \Lambda_-=\floor{hL_{\mathrm{sum}}}-B,\qquad
-  \Lambda_+=\lceil hH_{\mathrm{sum}}\rceil+C,\qquad
-  C=T_R+T_L+B,
   \label{eq:cert}
+  \Lambda_- =\floor{hL_{\mathrm{sum}}}-B,
+  \qquad
+  \Lambda_+ =\ceil{hH_{\mathrm{sum}}}+(B+T_R+T_L).
 \end{equation}
-where
-\begin{equation}
-  B=\floor{B_{\mathrm{disc}}\,2^S}+1,\qquad
-  T_R=\floor{\tau_R\,2^S}+1,\qquad
-  T_L=\floor{\tau_L\,2^S}+1 .
-\end{equation}
-Thus every quantity that enters $\Lambda_\pm$ is either an exact integer
-or an outward-rounded bound; no fitted constant is involved.
+All endpoint corrections in \eqref{eq:cert} are exact integers or
+outward-rounded bounds. No fitted error constant is used.
 
-Table~\ref{tab:params} lists the parameters of the published run and the
-resulting bounds. The numbers in the last block are reproduced
-independently by \texttt{verification/level\_b.py} and by the
-\texttt{recompute\_bounds} routine of the Arb auditor.
+\begin{theorem}[Conditional interval implication]
+\label{thm:conditional}
+Assume that every stored node interval contains the corresponding
+$\Gcal(kh)$, that the stored integer sums are the exact sums of those
+interval endpoints over every integer $-K_L\le k\le K_R$, and that the
+strip and tail bounds of Lemmas~\ref{lem:tail} and~\ref{lem:disc} hold
+with the stated parameters. Then
+\[
+  \frac{\Lambda_-}{2^S}\le\lam\le\frac{\Lambda_+}{2^S}.
+\]
+\end{theorem}
+
+\begin{proof}
+The node assumptions imply the stated enclosure of $Q_h$. Lemma
+\ref{lem:disc} gives the discretisation and omitted-tail bounds. The
+rounding rules defining $B,T_R,T_L$ are outward, so the lower and upper
+endpoints in \eqref{eq:cert} enclose the resulting interval after
+multiplication by $2^S$.
+\end{proof}
+
+The theorem is conditional: the independent verification status of its
+node-enclosure and checkpoint hypotheses is discussed in
+Section~\ref{sec:audit}.
 
 \begin{table}[ht]
 \centering
 \small
 \begin{tabular}{@{}llr@{}}
 \toprule
-Quantity & Symbol & Value \\
+Quantity & Symbol & Value\\
 \midrule
-certified decimal digits        & $D$              & 100\,000 \\
-guard digits                    & $G$              & 30 \\
-node radius exponent            & $E_{\mathrm{bits}}$ & 332\,326 \\
-extended exponent               & $EG_{\mathrm{bits}}$ & 482\,572 \\
-certificate scale               & $S$              & 332\,390 \\
-step                            & $h$              & $40\,583\,008/2^{40}$ \\
-left/right node counts          & $K_L,K_R$        & 315\,745,\ 334\,527 \\
-chunk size                      & ---              & 100 \\
-chunks / nodes                  & ---              & 6\,503 / 650\,273 \\
+certified decimal places claimed & $D$ & $100\,000$\\
+node-radius exponent & $E_{\mathrm{bits}}$ & $332\,326$\\
+certificate scale & $S$ & $332\,390$\\
+step & $h$ & $40\,583\,008/2^{40}$\\
+left/right node limits & $K_L,K_R$ & $315\,745,\ 334\,527$\\
+chunk size & -- & $100$\\
+chunks / nodes & -- & $6\,503\,/\,650\,273$\\
+wall-clock calculation time & -- & $21$~h $11$~min\\
 \midrule
-strip half-width                & $d$              & $7/5$ \\
-bound $\log_{10}M$              & ---              & $360.3909$ \\
-discretisation bound            & $\log_{10}B_{\mathrm{disc}}$ & $-103141.0856$ \\
-right tail bound                & $\log_{10}\tau_R$ & $-100043.9705$ \\
-left tail bound                 & $\log_{10}\tau_L$ & $-100044.8722$ \\
+strip half-width & $d$ & $7/5$\\
+$\log_{10}M$ & -- & $360.3908583900\ldots$\\
+$\log_{10}B_{\mathrm{disc}}$ & -- & $-103141.0856041\ldots$\\
+$\log_{10}\tau_R$ & -- & $-100043.9704791\ldots$\\
+$\log_{10}\tau_L$ & -- & $-100044.8722428\ldots$\\
 \midrule
-lower correction                & $B$              & 1 \\
-right tail correction           & $T_R$            & 2\,453\,463\,947\,058\,914 \\
-left tail correction            & $T_L$            & 307\,620\,948\,583\,042 \\
-upper correction                & $C=T_R+T_L+B$    & 2\,761\,084\,895\,641\,957 \\
+lower correction & $B$ & $1$\\
+right-tail correction & $T_R$ & $2\,453\,463\,947\,058\,914$\\
+left-tail correction & $T_L$ & $307\,620\,948\,583\,042$\\
+upper correction & $B+T_R+T_L$ & $2\,761\,084\,895\,641\,957$\\
 \midrule
-interval width                  & $\log_{10}(\Lambda_+-\Lambda_-)-S\log_{10}2$ & $-100043.0207662040$ \\
-guard digits beyond $10^{-D}$   & ---              & $43.0208$ \\
+interval width $\Lambda_+-\Lambda_-$ & -- & $21\,852\,068\,169\,023\,174$\\
+$\log_{10}$ of interval width $(\Lambda_+-\Lambda_-)/2^S$ & -- & $-100043.0207662040\ldots$\\
+width beyond $10^{-D}$ & -- & $43.0207662\ldots$ decimal places\\
 \bottomrule
 \end{tabular}
-\caption{Parameters and error budget of the $100\,000$-digit run. All
-integer quantities are exact; the plan is stored as
-\texttt{meta\_v13.json}.}
+\caption{Parameters and error budget reported for the $100\,000$-digit
+run. The binary scale is used for all stored integer endpoints. The
+quantities $M$, $B_{\mathrm{disc}}$, $\tau_R$, $\tau_L$, $B$, $T_R$,
+$T_L$ and the width were recomputed from the stated parameters and from
+the supplied certificate.}
 \label{tab:params}
 \end{table}
 
-The discretisation bound is about $3105$ orders of magnitude below
-what is needed, i.e.\ below $10^{-(D+G+6)}$, and the right and left tails
-are about $6.0$ and $6.9$ orders below their target $10^{-(D+G+8)}$.
-The width is dominated by the accumulated widths of the saved node
-enclosures: the chunk-sum width is about $10^{-100043.08}$, while the
-outward corrections $B=1$ and $C=2\,761\,084\,895\,641\,957$ add about
-$2.76\times10^{15}$ units of $2^{-S}$. The analytic error terms do not
-control the guard-digit count; the interval arithmetic does.
+The discretisation bound is approximately $3\,105$ decimal orders
+smaller than $10^{-(D+30+6)}$. The right and left tail bounds are
+approximately $5.97$ and $6.87$ orders smaller than
+$10^{-(D+30+8)}$. The final interval width is
+\[
+  \frac{\Lambda_+-\Lambda_-}{2^S}
+       =10^{-100043.0207662040\ldots}.
+\]
+The endpoint interval is therefore narrower than $10^{-100000}$ by
+about $43.02$ decimal orders. This is the width of the claimed enclosure,
+not a statement that every internal node has that accuracy.
 
-\section{Verification}
-\label{sec:verification}
+\subsection{Calculation time}
 
-The certificate is a four-line text file: a comment line naming the
-constant and the method, a comment line with $S$ and $\Lambda_-$, a
-comment line with $\Lambda_+$, and a line containing
-$0.d_1d_2\cdots d_D$. Verification needs only exact integer arithmetic.
+The file \texttt{calculation\_time.txt} records the interval
+\texttt{28.11.2026 6:10 -- 29.11.2026 3:21}, i.e.\ $21$~h $11$~min of
+wall-clock time. The file does not record the time zone, the number of
+CPU cores actually used, or the CPU time; the command line in
+Section~\ref{sec:repro} lists \texttt{--jobs 95}. The figure is
+therefore a wall-clock duration only and is not a benchmark.
 
+\section{What has and has not been verified}
+\label{sec:audit}
+
+It is important to distinguish three different checks.
+
+\subsection{Level A: exact-integer check of the supplied certificate}
+
+Parse $S$ and $\Lambda_-$ from line~2 and $\Lambda_+$ from line~3 of the
+certificate file (line~1 is a header comment). Using exact integer
+arithmetic, the following equality holds:
+\[
+  \floor{10^{100000}\Lambda_-/2^S}
+  =\floor{10^{100000}\Lambda_+/2^S}.
+\]
+The common integer, padded to $100\,000$ digits, is exactly the digit
+string on line four, and $\Lambda_-<\Lambda_+$. This check was run
+directly on the supplied file. The recomputed SHA-256 values are listed
+in Appendix~\ref{app:hashes}.
+
+This Level-A check verifies the arithmetic relationship between the
+stored endpoints and the printed decimal truncation. It does \emph{not}
+independently verify that the endpoints enclose the mathematical
+constant. That requires the Level-B and analytical hypotheses in
+Theorem~\ref{thm:conditional}.
+
+\subsection{Level B: checkpoint and error-budget audit}
+
+The project audit record reports that a v13-aware chunk auditor rereads
+all $6\,503$ saved chunks, checks that they tile the integer range
+$-315745,\ldots,334527$ without gaps or overlaps, recomputes the integer
+chunk sums, and reproduces the published corrections $B,T_R,T_L$.
+The record reports that these checks pass. The run plan is identified as
+\texttt{meta\_v13.json}.
+
+The stock audit scripts are reported to expect a v12 metadata file,
+whereas this run uses v13. A derived v13-aware auditor was therefore used
+for the reported audit. The exact v13-aware script and the full checkpoint
+directory were not part of the files supplied for this manuscript; the
+Level-B result is consequently reported from the project audit record,
+not independently reproduced here. Checkpoints are cached computational
+outputs. Their integer sums can be audited exactly, but that alone does
+not reproduce the Arb enclosure of every node.
+
+\subsection{Producer provenance and wrapper changes}
+
+The project record says that the published run was executed through
+\texttt{gd\_27\_turbo.py}, which imports
+\texttt{golomb\_dickman\_27.py} and changes three module-level resource
+selection rules in memory:
 \begin{enumerate}[leftmargin=1.6em]
-\item Parse $S,\Lambda_-,\Lambda_+$ and the digit string.
-\item Check $\floor{10^D\Lambda_-/2^S}=\floor{10^D\Lambda_+/2^S}$;
-  this is the statement that the interval does not cross a decimal cell.
-\item Check that the common value, written with $D$ leading zeros if
-  necessary, equals the digit string.
-\item Check that the standalone digits file equals the certificate line.
-\item Check that the first 102 digits equal the published prefix of OEIS
-  A084945.
-\item Check the SHA-256 manifest against an independently obtained copy;
-  without such a reference the hash is reported as unverified, not as OK.
+\item the power-series block size is changed from $32$ to $64$;
+\item the continued-fraction branch is disabled for $D>5000$;
+\item the asymptotic truncation index is selected by binary search
+  instead of a linear scan.
 \end{enumerate}
+The metadata is said to record the hash of the underlying producer, not
+the wrapper. The project reports sample comparisons: the two series
+block sizes gave overlapping enclosures on a sampled range;
+the binary-search truncation index agreed with the linear scan on
+$2\,000$ sampled points and $832$ synthetic edge cases; and the turbo
+routing did not select the continued-fraction branch in the tested
+sample. These tests support consistency but do not prove equivalence for
+all possible inputs.
 
-Steps 1--5 are implemented in \texttt{verification/verify\_certificate.py}
-with the Python standard library only, and run in well under a second.
-\texttt{verification/audit\_chunks.py} re-reads all $6\,503$ checkpoints,
-recomputes the exact integer sums, checks that the chunks tile
-$-315745\ldots334527$ without gaps or duplicates, and verifies that
-$B=1$ and $C=B_{\mathrm{disc}}+T_R+T_L$ reproduce the published endpoints.
-Both checks pass. The run plan is recorded in
-\texttt{100000/gd\_rigorous\_ckpt\_100000/meta\_v13.json} and agrees with
-\texttt{make\_plan(100000)}; the recorded \texttt{source\_sha256} agrees
-with the producing program \texttt{golomb\_dickman\_27.py}.
+For a fully reproducible release, the wrapper hash, the exact patch or
+diff, the dependency versions, and the v13-aware auditor should be
+included in the metadata or release bundle. Until then the computational
+claim is conditional on the reported producer/wrapper behavior.
 
-\paragraph{Provenance.}
-The published run was executed through \texttt{gd\_27\_turbo.py}, which
-imports \texttt{golomb\_dickman\_27.py} and replaces three module globals
-in memory: \texttt{RS\_M}=64 instead of 32, the continued-fraction
-threshold $+\infty$ for $D>5000$, and a binary-search \texttt{asym\_K}.
-The metadata records the hash of \texttt{golomb\_dickman\_27.py}, not of
-the wrapper, so the patches are invisible in the certificate. We tested
-the three changes on samples: the binary \texttt{asym\_K} returned the
-same $K$ as the original linear scan on $2\,000$ points of the
-$D=100000$ domain and $832$ synthetic edge cases; \texttt{series\_S}
-with $m=32$, $m=64$ and the naive recurrence gave overlapping enclosures
-for $u\in[1.5,1000]$; and the turbo routing never selected \texttt{cf}.
-These tests are evidence, not a proof of equivalence for all inputs.
+\subsection{Independent Arb replay}
 
-\paragraph{Independent Arb audit.}
-\texttt{verification/verify\_all\_arb.py} is the only check that re-does
-the Arb evaluation independently of the producing program. It recomputes
-$G(kh)$ through Arb's own \texttt{expint(1)}, not through the producer's
-series, continued fraction or asymptotic branch. On this machine it was
-run on $16$ chunks spread over the whole index range ($1\,573$ of
-$650\,273$ nodes): all recomputed intervals were contained in the saved
-ones, the total was inside the saved total, and the program correctly
-returned \texttt{NOT\_RUN} because the coverage was incomplete. At the
-measured rate the full run needs about four days on this six-core machine
-and roughly $12$--$20$ hours on $95$ processes; it is reported as not
-run, never as passed.
+The project record identifies \texttt{verify\_all\_arb.py} as the
+independent Arb replay, evaluating nodes through Arb's
+\texttt{expint(1)} rather than through the producer's series,
+continued-fraction, or asymptotic branches. The record describes an
+earlier sample of $16$ chunks ($1\,573$ nodes) and a later four-chunk
+smoke test ($400$ nodes). All recomputed intervals in those samples were
+reported as contained in the saved intervals. In both cases the tool
+returned \texttt{NOT\_RUN}, correctly indicating that the entire node
+range had not been covered.
 
-\paragraph{An independent right-tail check.}
-An older partial checkpoint
-(\texttt{improved/golomb\_dickman/top05112026/gd\_rigorous\_ckpt\_100000})
-was found to use the same plan ($h$, $E_{\mathrm{bits}}$, $K_L$, $K_R$)
-but chunk size $200$ and only the right tail $256455\ldots334527$.
-Summing the corresponding $100$-node chunks of the published run, all
-$391$ old chunks ($78\,073$ nodes) overlap the published sums; the
-largest midpoint gap is $0.43$ of the combined half-width. This is a
-genuine independent consistency check of the right tail, although not of
-the full range.
+A full independent Arb replay of all $650\,273$ nodes has not been
+completed. The sample audits are useful consistency checks, but they
+must not be described as a completed independent verification.
 
-\paragraph{Tool gap.}
-The two stock Python auditors currently look for \texttt{meta\_v12.json}
-only, whereas this release stores \texttt{meta\_v13.json}. For the audit
-reported here, v13-aware copies were used
-(\texttt{improved/gd\_100000/}); no checkpoint or certificate was
-modified.
+\subsection{Level C: independent numerical quadrature}
 
-\paragraph{Level C.}
-The repository organises the checks in three levels. Level~A verifies the
-certificate, the digit strings and the manifest by exact integer
-arithmetic and the standard library (\texttt{verify\_certificate.py}).
-Level~B audits the chunk sums and the error budget
-(\texttt{audit\_chunks.py}); saved checkpoints are treated as a cache,
-never as independent evidence. Level~C recomputes leading digits with a
-different representation of the integral, a different quadrature rule and
-a different library (\texttt{independent\_quadrature.py}, \texttt{mpmath}).
-Level~C is floating point, hence numerical evidence rather than a proof:
-two quadratures (tanh--sinh and Gauss--Legendre) agreed with the
-certificate on $340$ leading digits when $320$ were requested. A
-$1\,000$-digit request exceeded the time limit and was stopped; it is
-reported as not run.
+The project record also describes a separate computation using
+\texttt{mpmath}, a different quadrature implementation, and different
+integral representations. Two quadrature rules reportedly agreed with
+the certificate on $340$ leading digits in a run requesting $320$ digits.
+A later run requesting $1\,000$ digits used $1\,060$ working digits and
+reported agreement on $1\,020$ leading digits. This is valuable
+independent numerical evidence, but it is floating-point evidence, not
+an interval proof of $100\,000$ digits. The scripts and logs for those
+runs were not included with the supplied manuscript, so these figures
+are retained as reported results rather than independently reproduced
+measurements.
 
-\section{The digit string}
+\subsection{Right-tail cross-run comparison}
 
-Table~\ref{tab:digits} collects measurements on the whole $100\,000$-digit
-string. They are reproducible with \texttt{verification/mathworld\_checks.py}
-and the read-only script \texttt{audit/75000\_extended.py}. None of these
-observations is used in the proof; they document the object and provide
-consistency checks against published statements.
+The project record describes an older partial computation of the right
+tail using the same quadrature plan but a different chunk size. Its
+$391$ old chunks covered $78\,073$ nodes in the range
+$256455,\ldots,334527$. The corresponding published chunks were reported
+to overlap all old intervals, with the largest midpoint separation
+being $0.43$ of the combined half-width. This is a cross-run consistency
+check of the right tail only; it is not an independent replay of the
+full interval.
+
+\section{Statistical analysis of the 100,000 digits}
+\label{sec:statistics}
+
+All statistics below were recalculated from the $100\,000$ digits on
+line four of the supplied certificate, after removing the leading
+\texttt{0.}. Digit positions are one-based and start immediately after
+the decimal point. The analysis does not use any rounded decimal value.
+
+\subsection{Single-digit frequencies}
 
 \begin{table}[ht]
 \centering
 \small
-\begin{tabular}{@{}p{0.42\textwidth}p{0.5\textwidth}@{}}
+\begin{tabular}{@{}rrrr@{}}
 \toprule
-Quantity & Value \\
+Digit & Count & Expected count & Difference\\
 \midrule
-digit frequencies $0,\ldots,9$ &
-  $9972,9942,9976,10029,9994,10006,9911,10133,10008,10029$ \\
-$\chi^2$ (9 degrees of freedom) & $3.2152$ ($p=0.9551$) \\
-longest run of one digit & 5 (\texttt{11111} first at position 1\,946) \\
-longest repeated block & \texttt{1891192031} at positions 28\,793 and 34\,393 \\
-longest palindrome & \texttt{05224342250} at position 11\,751 \\
-prime truncations up to 2508 digits & lengths 6, 27, 57, 60, 1659, 2508 \\
-full 100\,000-digit prefix & composite (even; last digit 4) \\
+0 & 9\,972 & 10\,000 & $-28$\\
+1 & 9\,942 & 10\,000 & $-58$\\
+2 & 9\,976 & 10\,000 & $-24$\\
+3 & 10\,029 & 10\,000 & $+29$\\
+4 & 9\,994 & 10\,000 & $-6$\\
+5 & 10\,006 & 10\,000 & $+6$\\
+6 & 9\,911 & 10\,000 & $-89$\\
+7 & 10\,133 & 10\,000 & $+133$\\
+8 & 10\,008 & 10\,000 & $+8$\\
+9 & 10\,029 & 10\,000 & $+29$\\
 \bottomrule
 \end{tabular}
-\caption{Measurements on all $100\,000$ certified digits. The $\chi^2$
-value is consistent with uniformity but proves nothing about normality,
-which remains open.}
-\label{tab:digits}
+\caption{Counts of the ten decimal digits in the first $100\,000$
+places.}
+\label{tab:freq}
 \end{table}
 
-The published OEIS and MathWorld claims were re-checked on all $100\,000$
-digits. All $1\,000$ terms of A229195 \cite{oeisA229195} in the
-repository's b-file match the first occurrences of $0,1,2,\ldots,999$;
-the Earls sequence A225242 \cite{oeisA225242} begins $28,256,1967,387$;
-the digit-scanning and frequency statements of MathWorld hold; neither
-\texttt{0123456789} nor \texttt{9876543210} occurs anywhere in the
-string. The A225242 entry records $a(5)>15\,000$; in the certified string
-$a(5),\ldots,a(9)$ do not occur at all, while \texttt{11111} first appears
-at position $1\,946$. The A174975 prefix-primes of lengths
-$6,27,57,60,1659,2508$ were confirmed, with Miller--Rabin and BPSW checks
-for the two long ones. Beyond length $2508$ the search was not
-exhaustive. This is a conditional statement: it is valid for the
-certified string, hence for $\lam$ if the certificate is correct.
+Against the null model of independent uniformly distributed decimal
+digits, Pearson's statistic is
+\[
+  \chi^2=3.2152,\qquad df=9,\qquad p=0.955148\ldots.
+\]
+The empirical Shannon entropy is
+\[
+  H=-\sum_{d=0}^9p_d\log_2p_d
+   =3.3219049369\ldots\ \text{bits},
+\]
+compared with the maximum $\log_2 10=3.3219280949\ldots$ bits.
+These figures show no detectable single-digit frequency imbalance in
+this sample. A large $p$-value is not the probability that the digits
+are random and is not evidence of normality by itself.
+
+\subsection{Two- and three-gram frequency tests}
+
+For frequency tests, overlapping windows must not be treated as
+independent observations. To use the usual multinomial Pearson test
+without that particular dependence, the following table partitions the
+string from its first digit into disjoint consecutive blocks of length
+$k$. Under the independent-uniform-digit null model, these blocks are
+independent and each of the $10^k$ possible words has equal probability.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+Block length $k$ & Disjoint blocks & Categories & $\chi^2$ & $p$-value\\
+\midrule
+1 & 100\,000 & 10 & 3.2152 & 0.955148\\
+2 & 50\,000 & 100 & 97.1440 & 0.533972\\
+3 & 33\,333 & 1\,000 & 958.8729 & 0.814623\\
+\bottomrule
+\end{tabular}
+\caption{Pearson goodness-of-fit tests for disjoint blocks. The
+three-block partition leaves one final digit unused.}
+\label{tab:ngramchi}
+\end{table}
+
+All three $p$-values exceed $0.05$. This means that these particular
+tests do not reject the uniform-category model. It does not prove that
+all n-gram frequencies are exactly equal, nor does it establish
+independence of the decimal digits.
+
+\subsection{Coverage by overlapping n-grams}
+
+For coverage, all sliding windows are used, including overlapping
+windows. The number of possible words of length $k$ is $10^k$; the
+number of windows is $100000-k+1$.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}rrrrp{0.28\textwidth}@{}}
+\toprule
+$k$ & Windows & Unique words & Coverage & Completion information\\
+\midrule
+1 & 100\,000 & 10 / 10 & 100\% & Last new word \texttt{1}, position 28\\
+2 & 99\,999 & 100 / 100 & 100\% & Last new word \texttt{33}, ending at 587\\
+3 & 99\,998 & 1\,000 / 1\,000 & 100\% & Last new word \texttt{821}, ending at 6\,322\\
+4 & 99\,997 & 10\,000 / 10\,000 & 100\% & Last new word \texttt{2984}, starting at 94\,015 and ending at 94\,018\\
+5 & 99\,996 & 63\,274 / 100\,000 & 63.274\% & 36\,726 five-digit words are absent\\
+6 & 99\,995 & 95\,149 / 1\,000\,000 & 9.5149\% & One million possible six-digit words\\
+\bottomrule
+\end{tabular}
+\caption{Coverage of overlapping decimal $n$-grams. Completion positions
+are ending digit positions; for the four-gram last-new-word entry, both
+the starting and ending positions are given.}
+\label{tab:coverage}
+\end{table}
+
+Thus every one-, two-, three-, and four-digit word occurs at least once.
+The first complete coverage of all four-digit words occurs when the
+window \texttt{2984}, starting at digit $94\,015$, ends at digit
+$94\,018$. Five-digit coverage is not complete: it is $63.274\%$.
+
+\subsection{Five-gram accumulation and the coupon-collector benchmark}
+
+If $m$ independent draws are made uniformly from $K$ categories, the
+expected number of distinct categories observed is
+\begin{equation}
+  \label{eq:coupon}
+  E[U_m]=K\left(1-\left(1-\frac1K\right)^m\right).
+\end{equation}
+For five-digit words, $K=100\,000$. Formula~\eqref{eq:coupon} gives a
+useful independent-window benchmark. It is \emph{not} the exact model
+for sliding five-gram windows: adjacent windows share four digits and
+are dependent, even when the underlying digits are independent.
+Consequently, the comparison below is descriptive; no significance
+claim is made from the difference between the two columns.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}rrr@{}}
+\toprule
+Number of windows $m$ & Observed unique five-grams & Independent-window benchmark\\
+\midrule
+10\,000 & 9\,496 & 9\,516.3\\
+20\,000 & 18\,134 & 18\,127.0\\
+30\,000 & 25\,802 & 25\,918.3\\
+40\,000 & 32\,806 & 32\,968.1\\
+50\,000 & 39\,232 & 39\,347.1\\
+60\,000 & 44\,975 & 45\,119.0\\
+70\,000 & 50\,287 & 50\,341.6\\
+80\,000 & 55\,071 & 55\,067.3\\
+90\,000 & 59\,391 & 59\,343.2\\
+99\,996 & 63\,274 & 63\,210.8\\
+\bottomrule
+\end{tabular}
+\caption{Accumulation of distinct five-grams compared with the
+independent coupon-collector benchmark.}
+\label{tab:coupon}
+\end{table}
+
+At the final point the observed count exceeds the benchmark by about
+$63.2$ words out of $100\,000$. Given the overlapping windows and the
+absence of a variance calculation for that dependence structure, this
+small difference should not be interpreted as a formal statistical
+deviation.
+
+\subsection{Runs of equal digits}
+
+The longest maximal run of identical digits has length five. There are
+ten maximal runs of length five and no run of length six or more.
+Their one-based positions are:
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}rrc@{}}
+\toprule
+First position & Last position & Repeated digit\\
+\midrule
+1\,946 & 1\,950 & 1\\
+11\,899 & 11\,903 & 2\\
+15\,947 & 15\,951 & 0\\
+27\,153 & 27\,157 & 4\\
+45\,944 & 45\,948 & 0\\
+65\,379 & 65\,383 & 0\\
+74\,801 & 74\,805 & 7\\
+76\,085 & 76\,089 & 8\\
+85\,652 & 85\,656 & 7\\
+86\,959 & 86\,963 & 5\\
+\bottomrule
+\end{tabular}
+\caption{All maximal runs of length at least five. Every listed run has
+length exactly five.}
+\label{tab:runs}
+\end{table}
+
+For independent uniform digits, the expected number of \emph{maximal
+runs of exactly six} identical digits in a string of length $N$ is
+\[
+  (N-7)\,10^{-5}\left(\frac9{10}\right)^2
+    +2\,10^{-5}\left(\frac9{10}\right)
+  =0.8099613\ldots\quad(N=100000).
+\]
+The boundary terms account for a run touching the first or last digit.
+This is the expectation for maximal runs of length exactly six. If one
+instead counts every window of six equal digits, including windows
+inside longer runs, the expectation is approximately $1.0$. The absence
+of a six-run in this finite sample is therefore not surprising and is
+not evidence against the uniform model.
+
+\subsection{The Earls sequence}
+
+The Earls sequence records the first position at which $n$ consecutive
+copies of digit $n$ occur. For $n=1,\ldots,5$, direct scanning gives
+\begin{center}
+\begin{tabular}{@{}rll@{}}
+\toprule
+$n$ & Word searched & First starting position\\
+\midrule
+1 & \texttt{1} & 28\\
+2 & \texttt{22} & 256\\
+3 & \texttt{333} & 1\,967\\
+4 & \texttt{4444} & 387\\
+5 & \texttt{55555} & 86\,959\\
+\bottomrule
+\end{tabular}
+\end{center}
+No word \texttt{666666}, \texttt{7777777}, \texttt{88888888}, or
+\texttt{999999999} occurs in the first $100\,000$ digits. This means
+only that their first positions exceed the range inspected; it does not
+mean that they never occur.
+
+OEIS entry A225242 lists $28,256,1967,387$ and records
+$a(5)>15000$ \cite{oeisA225242}. The present scan supplies the candidate
+extension
+\[
+  a(5)=86\,959,
+\]
+conditional on the correctness of the digit certificate. This value
+should be submitted to OEIS only together with the digit data and a
+reproducible independent check. The first four values agree with the
+published entry.
+
+\subsection{Pan-digital windows and two specified strings}
+
+A ten-digit window is called pan-digital here if it contains each decimal
+digit exactly once. There are $38$ such windows in the $100\,000$-digit
+string. Under the independent-uniform-digit model, the expected number
+is exactly
+\[
+  (100000-9)\frac{10!}{10^{10}}
+   =36.28473408.
+\]
+This expectation follows by linearity and does not require different
+windows to be independent. Their overlap does, however, matter for the
+variance, so the count $38$ is presented as a descriptive comparison,
+not as a hypothesis test.
+
+Neither \texttt{0123456789} nor \texttt{9876543210} occurs. Under the
+independent-uniform-digit model, the expected number of occurrences of
+each specified ten-digit string is
+\[
+  \frac{100000-9}{10^{10}}=9.9991\times10^{-6}.
+\]
+Thus the absence of either string is expected at this sample length.
+
+\subsection{Homogeneity across ten consecutive blocks}
+
+The digit string was partitioned into ten consecutive blocks of
+$10\,000$ digits. A $10\times10$ contingency table compared block
+membership with digit value. Pearson's test gives
+\[
+  \chi^2=64.9133453\ldots,\qquad df=81,
+  \qquad p=0.9041381\ldots.
+\]
+There is no detectable change in the ten digit-frequency distributions
+under this test. This does not prove stationarity or independence; it
+only says that the selected homogeneity test does not reject equal
+block-wise distributions.
+
+There are $9\,983$ equal adjacent pairs among the $99\,999$ neighbouring
+pairs. Under independent uniform digits the expected count is
+$9\,999.9$; the two-sided exact binomial test gives $p=0.861925$.
+The empirical autocorrelation of the digit values (the Pearson
+correlation between $(d_i)$ and $(d_{i+\ell})$) over lags
+$\ell=1,\ldots,100$ has maximum absolute value $0.006713$, attained at
+lag $49$. The latter is a descriptive statistic only; it is not a
+multiple-testing-adjusted test.
+
+\subsection{Other repeated-pattern searches}
+
+Under the convention that a repeated block is a contiguous substring
+occurring at two distinct starting positions, the longest repeated
+substrings have length $10$, and there are exactly two of them:
+\texttt{1891192031}, at positions $28\,793$ and $34\,393$, and
+\texttt{3889615485}, at positions $15\,457$ and $78\,180$.
+No substring of length $11$ is repeated.
+The longest contiguous palindrome has length $11$:
+\texttt{05224342250}, starting at position $11\,751$.
+These are deterministic properties of this finite string, not evidence
+for or against normality.
+
+\section{Comparison with published digit records}
+
+The first four Earls-sequence positions agree with OEIS A225242. The
+OEIS entry records only those four values and the bound
+$a(5)>15000$; it does not contain the candidate value $86\,959$
+\cite{oeisA225242}.
+
+The MathWorld page on Golomb--Dickman constant digits mentions the
+computation of $53$ digits (Mitchell, 1968) and of $15\,000$ digits
+(Weisstein, 2013). The reference list of the main MathWorld entry
+\cite{mathworldConstant} also cites the author's earlier $40\,000$-digit
+paper \cite{pozdnyakov40000}. The digits page records the first three
+digit-scanning completion positions as $28,587,6322$, with last new
+strings $1,33,821$; these agree with the scan of the supplied file. The
+page states that the normality of the constant in base ten is unknown and
+lists the same first four Earls values \cite{mathworldDigits}. The
+$100\,000$-digit file studied here is not mentioned on that page.
+
+The first $10\,000$ digits in the supplied file have digit counts
+\[
+  (987,999,996,989,1021,983,1042,995,993,995),
+\]
+the counts of digits $0,\ldots,9$. The values for digits $0$ and $1$
+agree with the first-$10^4$ counts displayed by MathWorld
+\cite{mathworldDigits}. The absence of the two ten-digit strings
+\texttt{0123456789} and \texttt{9876543210} through $100\,000$ places
+extends the range of the corresponding $15\,000$-digit observation
+reported there.
+
+The first positions of $0,1,\ldots,9$ in the digit string are
+\[
+  15,28,2,4,3,10,1,17,8,6,
+\]
+which agrees with the initial terms of OEIS A229195 and with the
+MathWorld table \cite{oeisA229195,mathworldDigits}. A comparison with
+the full b-file of A229195 was not carried out and is not asserted.
+
+\paragraph{Prefix primes.}
+A174974 records the lengths and A174975 the numbers of the
+Golomb--Dickman prefix primes \cite{oeisA174974,oeisA174975}. The project
+log reports the lengths $6,27,57,60,1659,2508$ and says that the two long
+candidates passed Miller--Rabin tests, but supplies no APRCL/ECPP
+primality certificates. Miller--Rabin tests alone do not prove primality
+for numbers of these sizes. The prefix-prime claim is therefore not used
+as a certified result in this paper, and the reported sample of $140$
+lengths in the range $2509$--$15000$ is not an exhaustive search.
 
 \section{Reproducibility and data}
+\label{sec:repro}
 
-The producing pipeline is \texttt{100000/golomb\_dickman\_27.py}, driven
-by the wrapper \texttt{100000/gd\_27\_turbo.py}. It requires Python 3.11+
-and \texttt{python-flint} \cite{pythonflint} (Arb); the run takes hours of
-CPU and is resumable through checkpoints. The repository ships the
-$6\,503$ published checkpoints, so the certificate can be re-derived from
-the plan without recomputing the nodes:
+The producing pipeline is reported to be in
+\path{100000/golomb_dickman_27.py}, driven by
+\path{100000/gd_27_turbo.py}. It requires Python 3.11 or later and
+\texttt{python-flint} \cite{pythonflint} for Arb arithmetic. The exact
+package versions, platform details, and wrapper patch should be pinned in
+the release metadata for long-term reproducibility.
 
+The basic exact-integer check can be reproduced from the four-line
+certificate using any language with arbitrary-precision integers:
+\begin{enumerate}[leftmargin=1.6em]
+\item read $S$ and $\Lambda_-$ from line~2 and $\Lambda_+$ from line~3;
+\item compute the two integer quotients
+  $\floor{10^D\Lambda_-/2^S}$ and
+  $\floor{10^D\Lambda_+/2^S}$;
+\item check that they are equal and that their zero-padded decimal
+  representation is identical to the $D$ digits on line four.
+\end{enumerate}
+
+The project release also reports the following commands for the
+producing environment:
 \begin{lstlisting}
 python -m pip install python-flint
 cd 100000
 python ../verification/verify_certificate.py \
     --cert golomb_dickman_100000_certified.txt
-python ../improved/gd_100000/audit_chunks_v13.py \
-    --ckpt gd_rigorous_ckpt_100000 \
-    --cert golomb_dickman_100000_certified.txt \
-    --wrapper gd_27_turbo.py
-python gd_27_turbo.py certify --digits 100000 --jobs 95   # ~21 h
+python gd_27_turbo.py certify --digits 100000 --jobs 95
 \end{lstlisting}
+The first command checks the stored certificate format and endpoint
+truncation. The second command recomputes the quadrature run and is a
+substantial CPU computation; the run reported here took $21$~h $11$~min
+of wall-clock time (Section~\ref{sec:certificate}). The v13-aware chunk
+auditor used in the reported Level-B audit should be shipped with a fixed
+filename and version; it is not represented here by a guessed command or
+path.
 
-The command-line interface accepts
-\texttt{certify --digits 100000}, \texttt{crosscheck},
-\texttt{boundary-test}, \texttt{test} and \texttt{smoke}.
-
-\paragraph{Data.}
-The certificate
-\texttt{100000/golomb\_dickman\_100000\_certified.txt}, the producer, the
-wrapper, its \texttt{meta\_v13.json} plan and the verifiers are archived
-in the GitHub repository
-\url{https://github.com/fix27/golomb-dickman-constant/tree/main/100000}.
-The digit string is line~4 of the certificate; a standalone
-$100\,000$-digit file can be extracted from it. No b-file has been
-submitted for the $100\,000$-digit result. No new DOI has been minted
-for this bundle; the $75\,000$-digit release has version DOI
-\url{https://doi.org/10.5281/zenodo.24567561}. SHA-256 checksums of the
-canonical files are given in Appendix~\ref{app:sums}.
-
-\paragraph{The earlier builds.}
-The $75\,000$-, $50\,000$- and $40\,000$-digit artefacts are previous
-results kept byte-for-byte. The \texttt{40000-v2/} directory contains a
-full Arb replay tool that recomputes all chunks from the plan; that replay
-has \emph{not} been executed on the full certificate and is reported as
-not run, not as passed.
-
-\paragraph{Trust base.}
-The result is conditional on:
-(i) the correctness of Arb's midpoint--radius arithmetic
-\cite{johansson2017};
-(ii) the trapezoidal rule theorem of Trefethen and Weideman
-\cite[Thm.~5.1]{TW2014};
-(iii) the classical Stieltjes theorem on two-sided bounds by consecutive
-convergents \cite{stieltjes1894};
-(iv) the elementary lemmas of Sections~2--4, stated with proofs in the
-docstring of the producing program;
-(v) exact integer arithmetic in Python and the integrity of the saved
-checkpoints, since the full Arb re-audit was not completed;
-(vi) the equivalence of the three \texttt{gd\_27\_turbo.py} patches to the
-unpatched producer, tested on samples but not proved.
-No step depends on the normality of $\lam$, on unproved conjectures, or
-on the numerical value of $\gamma$ beyond its certified enclosure.
+The certificate file and digit string are the primary data artefacts.
+The SHA-256 values listed in Appendix~\ref{app:hashes} were computed
+from the supplied certificate. The project reports that earlier
+$40\,000$-, $50\,000$-, and $75\,000$-digit artefacts are kept
+unchanged; those files were not supplied here, so their byte-for-byte
+identity is not independently checked.
 
 \section{Conclusion}
 
-The first $100\,000$ decimal digits of the Golomb--Dickman constant are
-certified by an interval of width $10^{-100043.0208}$ whose endpoints give
-the same $100\,000$-digit truncation. The certificate is small, the
-verifier is dependency-free, and all $6\,503$ checkpoint chunks pass the
-exact integer audit. The main open task is the independent Arb re-audit
-of all $650\,273$ nodes on an unrestricted host; the script is part of
-the package, and the completed $16$-chunk sample and the right-tail
-cross-check are not a substitute. This is an extension of a published
-computation, not a claim of a world record.
+The supplied file contains exactly $100\,000$ digits after the decimal
+point. Its integer endpoints give the same truncation to all those
+digits, and this endpoint relationship has been checked directly with
+exact integer arithmetic. The claimed interval width is approximately
+$10^{-100043.0207662}$, and the run took $21$~h $11$~min of wall-clock time.
+
+The interval's validity as an enclosure of the mathematical constant is
+conditional on the correctness of the node intervals, the exact chunk
+sums, the stated analytic bounds, and the provenance of the producer and
+wrapper. The project reports that all checkpoint chunks pass an exact
+integer audit, but a complete independent Arb replay of all nodes has
+not been carried out. The result should therefore be presented as an
+interval-arithmetic certificate with explicitly stated audit limits,
+not as a fully independent formal verification.
+
+The digit analysis found complete coverage of all one- through
+four-digit words, $63.274\%$ coverage of five-digit words, ten maximal
+runs of five equal digits, $38$ pan-digital ten-digit windows, and no
+occurrence of either specified ascending or descending ten-digit
+string. The first five Earls-sequence values obtained from the file are
+$28,256,1967,387,86959$. These findings are reproducible properties of
+the supplied digit string. They are consistent with several simple
+uniform-digit reference models, but they do not prove normality or
+randomness of the Golomb--Dickman constant.
 
 \appendix
 
-\section{First digits}
+\section{First one hundred digits}
 
-The certified value begins
+The first $100$ digits after the decimal point are shown below. The
+line break is for typesetting only; the digit string is read continuously.
 \begin{lstlisting}
-0.6243299885435508709929363831008372441796426201805292869735519024956380888551132544624602761955398688...
+0.6243299885435508709929363831008372441796426201805292869735
+519024956380888551132544624602761955398688
 \end{lstlisting}
-The digits above are the first 100 digits after the point; the full
-string has 100\,000 digits and is line~4 of
-\texttt{golomb\_dickman\_100000\_certified.txt}.
 
 \section{Checksums}
-\label{app:sums}
+\label{app:hashes}
 
-SHA-256 of the canonical files of the $100\,000$-digit run (LF line
-endings, ASCII/UTF-8 without BOM). The first two hashes have no trusted
-reference yet and are reported as \emph{computed, unverified}; the
-producer hash matches the repository manifest; the first $75\,000$ digits
-of the certificate match the trusted $75\,000$-digit file:
-\begin{lstlisting}
-210dd362d0460548f61294c38c8fa9df47ed453f5bd62275eafac35c4ef1fc7c  golomb_dickman_100000_certified.txt   (computed, unverified)
-3b208a1177a78cb5838842992ae5d760d6e8c0d22580bec0335aaa196ac45952  100000 digits extracted from line 4  (computed, unverified)
-0c5f2b212eb5fd25b1def672226f65f46b97d44c5e371c5db10ab1cef9b468aa  first 75000 digits                  (MATCH with 75000 file)
-f5a02374d79b4ca6af889a9c4a63b53fe265bc3c861a1c20dc2683c696e781ea  golomb_dickman_27.py                 (MATCH with root SHA256SUMS.txt)
-164d172648643e7beaa8ddf47ad0b1d384b12957c41ae6ffc38734178687713e  gd_27_turbo.py                       (computed, unverified)
-4419b66b58d6180654487191dcc18175e89de906e25850cc4be34c755ce7c759  gd_rigorous_ckpt_100000/meta_v13.json (computed, unverified)
+The following SHA-256 hashes were recomputed from the supplied
+certificate. The digit-string hash is of the $100\,000$ digits followed
+by one LF newline; the certificate hash is of the full four-line file as
+supplied (including its final LF).
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+210dd362d0460548f61294c38c8fa9df47ed453f5bd62275eafac35c4ef1fc7c
+    golomb_dickman_100000_certified.txt
+3b208a1177a78cb5838842992ae5d760d6e8c0d22580bec0335aaa196ac45952
+    100000 digits, followed by LF
+0c5f2b212eb5fd25b1def672226f65f46b97d44c5e371c5db10ab1cef9b468aa
+    first 75000 digits, followed by LF
 \end{lstlisting}
-The $75\,000$-digit run of the previous version, kept unchanged:
-\begin{lstlisting}
-b177fc551c8a9f950e037fdc92ed72fb9219eb11d81999410967f8013e6df534  golomb_dickman_75000_certified.txt
-0c5f2b212eb5fd25b1def672226f65f46b97d44c5e371c5db10ab1cef9b468aa  golomb_dickman_75000_digits.txt
-\end{lstlisting}
+The last hash is the hash of the $75\,000$-digit prefix extracted from
+the $100\,000$-digit file. It is not, by itself, proof that a separate
+$75\,000$-digit release file is identical; that comparison requires the
+reference file.
 
 \begin{thebibliography}{99}
 
 \bibitem{dickman1930}
-K.~Dickman,
+K. Dickman,
 \emph{On the frequency of numbers containing prime factors of a certain
 relative magnitude},
-Arkiv f\"or Matematik, Astronomi och Fysik \textbf{22A} (1930), no.~10,
+Arkiv f\"or Matematik, Astronomi och Fysik \textbf{22A} (1930), no. 10,
 1--14.
 
 \bibitem{debruijn1951}
-N.~G. de~Bruijn,
+N. G. de Bruijn,
 \emph{The asymptotic behaviour of a function occurring in the theory of
 primes},
 Journal of the Indian Mathematical Society \textbf{15} (1951), 25--32.
 
 \bibitem{AS1964}
-M.~Abramowitz and I.~A. Stegun (eds.),
+M. Abramowitz and I. A. Stegun (eds.),
 \emph{Handbook of Mathematical Functions with Formulas, Graphs, and
 Mathematical Tables},
 National Bureau of Standards, 1964.
 
 \bibitem{TW2014}
-L.~N. Trefethen and J.~A.~C. Weideman,
+L. N. Trefethen and J. A. C. Weideman,
 \emph{The exponentially convergent trapezoidal rule},
-SIAM Review \textbf{56} (2014), no.~3, 385--458.
+SIAM Review \textbf{56} (2014), no. 3, 385--458.
 
 \bibitem{johansson2017}
-F.~Johansson,
+F. Johansson,
 \emph{Arb: efficient arbitrary-precision midpoint--radius interval
 arithmetic},
-IEEE Transactions on Computers \textbf{66} (2017), no.~8, 1281--1292.
+IEEE Transactions on Computers \textbf{66} (2017), no. 8, 1281--1292.
 
 \bibitem{stieltjes1894}
 T.-J. Stieltjes,
@@ -712,30 +1183,48 @@ T.-J. Stieltjes,
 Annales de la Facult\'e des Sciences de Toulouse \textbf{8} (1894),
 J1--J122.
 
-\bibitem{oeisA084945}
-OEIS Foundation Inc.,
-\emph{Sequence A084945: Decimal expansion of the Golomb--Dickman
-constant},
-\url{https://oeis.org/A084945}.
+\bibitem{mathworldConstant}
+E. W. Weisstein,
+\emph{Golomb--Dickman Constant},
+MathWorld, Wolfram Research,
+\url{https://mathworld.wolfram.com/Golomb-DickmanConstant.html}.
 
-\bibitem{oeisA225242}
-OEIS Foundation Inc.,
-\emph{Sequence A225242},
-\url{https://oeis.org/A225242}.
-
-\bibitem{oeisA229195}
-OEIS Foundation Inc.,
-\emph{Sequence A229195},
-\url{https://oeis.org/A229195}.
-
-\bibitem{mathworld}
-E.~W. Weisstein,
+\bibitem{mathworldDigits}
+E. W. Weisstein,
 \emph{Golomb--Dickman Constant Digits},
 MathWorld, Wolfram Research,
 \url{https://mathworld.wolfram.com/Golomb-DickmanConstantDigits.html}.
 
+\bibitem{oeisA084945}
+OEIS Foundation Inc.,
+\emph{Sequence A084945: Decimal expansion of the Golomb--Dickman constant},
+\url{https://oeis.org/A084945}.
+
+\bibitem{oeisA225242}
+OEIS Foundation Inc.,
+\emph{Sequence A225242: First occurrence of $n$ consecutive $n$'s in
+the decimal expansion of the Golomb--Dickman constant},
+\url{https://oeis.org/A225242}.
+
+\bibitem{oeisA229195}
+OEIS Foundation Inc.,
+\emph{Sequence A229195: Beginning position of $n$ in the decimal
+expansion of the Golomb--Dickman constant},
+\url{https://oeis.org/A229195}.
+
+\bibitem{oeisA174974}
+OEIS Foundation Inc.,
+\emph{Sequence A174974: Lengths of the Golomb--Dickman prefix primes},
+\url{https://oeis.org/A174974}.
+
+\bibitem{oeisA174975}
+OEIS Foundation Inc.,
+\emph{Sequence A174975: Primes in the decimal digits of the
+Golomb--Dickman constant},
+\url{https://oeis.org/A174975}.
+
 \bibitem{pythonflint}
-F.~Johansson et al.,
+F. Johansson et al.,
 \emph{python-flint: Python bindings for FLINT and Arb},
 \url{https://github.com/flintlib/python-flint}.
 
