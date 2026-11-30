@@ -1,5 +1,5 @@
 To: MathWorld editorial contact (form: https://mathworld.wolfram.com/contact/)
-Subject: Thank you for mentioning the Golomb-Dickman computation
+Subject: Thank you for the Golomb-Dickman mention (100,000-digit update)
 
 Dear Dr. Weisstein / MathWorld editors,
 
@@ -12,17 +12,29 @@ manuscript, digit data and code. The MathWorld "New in MathWorld" log lists
 the entry under 14 November 2026 (site date); the GitHub commit it cites is
 dated 15 November 2026 (+04:00).
 
-The work now has a versioned, archived release. If it is useful for readers,
-the canonical links are:
+The work has since been extended to 100,000 decimal digits and now has a
+versioned, archived release. If it is useful for readers, the canonical links
+for the current version are:
 
-  GitHub release: https://github.com/fix27/golomb-dickman-constant/releases/tag/v75000
-  DOI (version):  https://doi.org/10.5281/zenodo.24567561
+  GitHub release: https://github.com/fix27/golomb-dickman-constant/releases/tag/v100000
+  DOI (version):  https://doi.org/10.5281/zenodo.24658344
+  DOI (all versions): https://doi.org/10.5281/zenodo.24567560
   Repository:     https://github.com/fix27/golomb-dickman-constant
 
-The repository also contains later certificates (50,000 and 75,000 digits)
-with their own verification scripts and checksums. I am not asking you to
-change the reported 40,000-digit figure or to make any priority claim; I only
-wanted to provide a stable citable link in place of the commit-specific URLs.
+The repository now contains certificates for 50,000, 75,000 and 100,000
+digits, each with its own verification script and checksums; the
+100,000-digit manuscript is paper/main-100000.tex. The certificate fixes
+100,000 decimal places with about 43 guard digits, and an independent
+quadrature agrees on the first 1,020 digits as numerical evidence.
+
+To be explicit about the scope: the published status of the 100,000-digit
+result is INCOMPLETE. The exact integer endpoint check passes, but a full
+independent Arb replay of all 650,273 nodes has not been run, so the result
+remains conditional on the stored node enclosures and the producer
+provenance. It is not a record or priority claim.
+
+I am not asking you to change the reported 40,000-digit figure; I only wanted
+to provide stable, citable links in place of the commit-specific URLs.
 
 Please let me know if further metadata or a machine-readable citation file
 would help (CITATION.cff is included in the repository).
