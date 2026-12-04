@@ -76,11 +76,15 @@ Consequently, the integer certificate check alone does not prove that
 its interval contains $\lam$; that conclusion remains conditional on
 the validity and provenance of the node enclosures and checkpoint sums.
 
-The paper also studies the digit string. It reports digit
-frequencies, non-overlapping $n$-gram goodness-of-fit tests, overlapping
-$n$-gram coverage, runs, the Earls sequence, pan-digital windows, and
-block-to-block homogeneity. These are descriptive statistical checks.
-They do not prove that the decimal expansion is normal or random.
+The paper also studies the digit string and its prime prefixes. It
+reports digit frequencies, non-overlapping $n$-gram goodness-of-fit tests,
+overlapping $n$-gram coverage, runs, the Earls sequence, pan-digital
+windows, and block-to-block homogeneity. An exhaustive scan of all
+prefix lengths $n\le 100\,000$ reproduces the six OEIS/MathWorld prime
+prefix lengths and finds one additional probable-prime length,
+$n=91\,528$; no ECPP/APR-CL proof is supplied for this $91\,528$-digit
+value. The digit statistics are descriptive checks and do not prove that
+the decimal expansion is normal or random.
 \end{abstract}
 
 \tableofcontents
@@ -1032,15 +1036,98 @@ which agrees with the initial terms of OEIS A229195 and with the
 MathWorld table \cite{oeisA229195,mathworldDigits}. A comparison with
 the full b-file of A229195 was not carried out and is not asserted.
 
-\paragraph{Prefix primes.}
-A174974 records the lengths and A174975 the numbers of the
-Golomb--Dickman prefix primes \cite{oeisA174974,oeisA174975}. The project
-log reports the lengths $6,27,57,60,1659,2508$ and says that the two long
-candidates passed Miller--Rabin tests, but supplies no APRCL/ECPP
-primality certificates. Miller--Rabin tests alone do not prove primality
-for numbers of these sizes. The prefix-prime claim is therefore not used
-as a certified result in this paper, and the reported sample of $140$
-lengths in the range $2509$--$15000$ is not an exhaustive search.
+\subsection{Prime decimal prefixes}
+\label{sec:prefix-primes}
+
+Let $N_n=\lfloor 10^n\lambda\rfloor$ be the integer formed by the first
+$n$ decimal digits of $\lambda$ after the decimal point, with the
+one-based digit convention of this paper.  OEIS A174974 records the
+prefix lengths $6,27,57,60,1659,2508$ and A174975 records the
+corresponding decimal primes \cite{oeisA174974,oeisA174975}.  MathWorld
+reports the same six lengths and attributes to E.~W. Weisstein a
+completed search through $15\,000$ decimal digits (Jul.~25, 2013)
+\cite{mathworldDigits}.
+
+An exhaustive search over all $n\le 100\,000$ was carried out on the
+certified digit string.  The search is deterministic in its compositeness
+elimination: residues $N_n\bmod p$ were maintained incrementally for all
+primes $p\le 10^7$ (664,577 primes), vectorised with NumPy.  A zero
+residue eliminates $N_n$ as composite unless $N_n=p$ itself, which occurs
+only for $n=6$ and was handled explicitly.  This sieve left $3\,539$
+survivors among the $100\,000$ prefix lengths.  Every survivor was tested
+with FLINT's BPSW probable-prime test (\texttt{fmpz.is\_probable\_prime});
+the $800$ survivors with $n\le 20\,000$ were tested in an earlier run,
+and the remaining $2\,865$ were tested in a resumed run, for $3\,665$
+tested survivors in total, with $0$ errors and $0$ untested survivors.
+The complete run took $100\,734$~s of wall-clock time for the primality
+phase after a $156$~s sieve.
+
+The search found the six published lengths and one additional length:
+\[
+  6,\ 27,\ 57,\ 60,\ 1659,\ 2508,\ 91\,528.
+\]
+There are no other probable-prime prefixes with $n\le 100\,000$.  In
+particular, the search reproduces Weisstein's $15\,000$-digit bound and
+extends it to $100\,000$ digits.
+
+\paragraph{Status of the new value.}
+The integer $N_{91\,528}$ is a \emph{probable prime} (BPSW).  A
+primality proof (ECPP or APR-CL) for a $91\,528$-digit number was not
+attempted.  The following independent checks were applied to the same
+decimal value:
+\begin{center}
+\small
+\begin{tabular}{@{}llr@{}}
+\toprule
+Check & Result & Time (s)\\
+\midrule
+Trial division by primes $p<1000$ & no factor & 0.03\\
+FLINT \texttt{fmpz.is\_probable\_prime} (BPSW) & pass & 1\,363.83\\
+gmpy2 \texttt{is\_bpsw\_prp} (BPSW, GMP) & pass & 2\,754.09\\
+gmpy2 \texttt{is\_strong\_bpsw\_prp} & pass & ---\\
+gmpy2 \texttt{is\_prime} (reps=25) & pass & ---\\
+CPython Fermat base 2, \texttt{pow(2,N-1,N)} & pass & ---\\
+$\gcd(N_{91\,528},\operatorname{primorial}(10^7))$ & $1$ & 0.06\\
+\bottomrule
+\end{tabular}
+\end{center}
+The two gmpy2 BPSW variants, gmpy2 \texttt{is\_prime}, and the CPython
+Fermat test were run in the verification script; times for the checks not
+yet recorded in the final log are omitted rather than estimated.  The gcd
+check independently certifies that $N_{91\,528}$ has no prime factor
+$\le 10^7$.  As negative controls, the same BPSW implementation
+correctly identifies $N_6$ and $N_{60}$ as prime and $N_{20}$,
+$N_{91\,527}$, and $N_{91\,530}$ as composite.
+
+The published lengths $1659$ and $2508$ were also tested by FLINT BPSW
+and by \texttt{sympy.isprime}; both implementations report probable
+primality.  No APRCL/ECPP proof is supplied here for these two values
+either.  The lengths $6,27,57,60$ were proved prime by
+\texttt{fmpz.is\_prime}.
+
+\paragraph{Audit of the sieve.}
+An independent audit recomputed $357$ prefix lengths by direct
+big-integer trial division against all primes $\le 10^6$, with $0$
+mismatches.  A separate coverage audit checked that every $10^7$-sieve
+survivor has a checkpoint verdict, that every candidate removed by the
+stronger $10^7$ sieve has an explicit prime factor in $(10^6,10^7]$
+(582/582), and that the stored decimal values of the hits are
+byte-identical to the digit string.  The audit reported PASS.
+
+\paragraph{Value of $N_{91\,528}$.}
+The decimal value has $91\,528$ digits.  Its first and last 60 digits are
+\begin{lstlisting}
+first 60: 624329988543550870992936383100837244179642620180529286973551
+last  60: 170490273402521238605469471476571081396099851761683993305439
+\end{lstlisting}
+The SHA-256 of the decimal string followed by LF is
+\texttt{70f7cdcc8e735fdb51ecd102e9b2ef12922aa361f89e50456d097b606771f84d}.
+The full value and the scan logs are included in the accompanying data
+files (\texttt{prefix\_primes\_scan.json},
+\texttt{prefix\_primes\_scan\_values.txt}, and
+\texttt{prefix\_primes\_scan.jsonl}).  Because this is a probable-prime
+result, it should be reported as a probable prime unless and until a
+proof is obtained.
 
 \section{Reproducibility and data}
 \label{sec:repro}
@@ -1113,6 +1200,12 @@ $28,256,1967,387,86959$. These findings are reproducible properties of
 the supplied digit string. They are consistent with several simple
 uniform-digit reference models, but they do not prove normality or
 randomness of the Golomb--Dickman constant.
+
+An exhaustive search of decimal prefix lengths $n\le 100\,000$ found the
+six OEIS/MathWorld lengths and one additional probable-prime length,
+$n=91\,528$.  The $91\,528$-digit value passed independent BPSW and
+Fermat checks and has no prime factor $\le 10^7$; no ECPP/APR-CL
+primality proof was attempted, so it is reported as a probable prime.
 
 \appendix
 
