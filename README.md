@@ -118,9 +118,49 @@ OEIS. Команда аудита структуры 4 767 чанков, пол�
 - [`old_version/30000/`](old_version/30000/README.md) — первая версия на
   30 000 знаков.
 
+## Простые префиксы λ (A174974 / A174975)
+
+Для $n\ge 1$ положим $N_n=\lfloor 10^n\lambda\rfloor$ — целое число из первых
+$n$ десятичных цифр $\lambda$ после запятой. OEIS
+[A174974](https://oeis.org/A174974)/[A174975](https://oeis.org/A174975) и
+MathWorld фиксируют длины простых префиксов
+$6, 27, 57, 60, 1659, 2508$ и поиск Вайсштейна до $15\,000$ знаков.
+
+По сертифицированной 100 000-значной строке выполнен исчерпывающий поиск
+всех $n\le 100\,000$ (`improved/gd_100000/prefix_primes.py`, рабочая копия в
+Default Project; артефакты сканирования: `prefix_primes_scan.json`,
+`prefix_primes_scan_values.txt`, `prefix_primes_scan.jsonl`). Решето по всем
+простым $p\le 10^7$ оставило 3 539 кандидатов; все они проверены BPSW
+(FLINT), ошибок и непроверенных кандидатов нет.
+
+| Длины простых префиксов | Статус |
+|---|---|
+| 6, 27, 57, 60 | доказаны (`fmpz.is_prime`) |
+| 1659, 2508 | вероятно простые (BPSW), как и в опубликованных данных |
+| **91 528** | **вероятно простой (BPSW)**, новый кандидат; ECPP/APR-CL доказательство не выполнялось |
+
+Независимые проверки $N_{91528}$: FLINT BPSW, gmpy2 BPSW/strong-BPSW/`is_prime`,
+тест Ферма по основанию 2 на CPython big integers, пробное деление на все
+простые $<1000$, и $\gcd(N_{91528}, \operatorname{primorial}(10^7))=1$.
+Отрицательные контроли ($N_{20}, N_{91527}, N_{91530}$ — составные; $N_6, N_{60}$ — простые)
+проходят. Значение не следует называть доказанным простым без ECPP/APR-CL
+сертификата.
+
+Первые/последние 60 цифр $N_{91528}$:
+
+```text
+first 60: 624329988543550870992936383100837244179642620180529286973551
+last  60: 170490273402521238605469471476571081396099851761683993305439
+```
+
+SHA-256 десятичной строки значения + LF:
+`70f7cdcc8e735fdb51ecd102e9b2ef12922aa361f89e50456d097b606771f84d`.
+
 ## Статья, формализации и публикация
 
-- Препринт: [`paper/main-75000.tex`](paper/main-75000.tex),
+- Препринт 100 000 знаков: [`paper/main-100000.tex`](paper/main-100000.tex) —
+  включает раздел о сканировании простых префиксов до 100 000.
+- Препринт 75 000 знаков: [`paper/main-75000.tex`](paper/main-75000.tex),
   [`paper/README.md`](paper/README.md), поля подачи —
   [`paper/ARXIV_SUBMISSION.md`](paper/ARXIV_SUBMISSION.md).
 - Формализации отдельных лемм: [`coq/`](coq/README.md) и [`lean/`](lean/);
@@ -160,5 +200,12 @@ full Arb re-audit of all 476,648 nodes was **not run** (2,000 nodes checked),
 so the overall status is `INCOMPLETE`, not `PASS`. Earlier 50,000- and
 40,000-digit results are preserved in `50000/` and `40000/`. This is an
 extension of a published computation, not a world-record or priority claim.
+
+An exhaustive scan of decimal prefixes $N_n=\lfloor 10^n\lambda\rfloor$ for
+$n\le 100\,000$ (certified 100k digit string) reproduces the six
+OEIS/MathWorld prime-prefix lengths $6,27,57,60,1659,2508$ and finds one
+additional **probable prime** at $n=91\,528$ (BPSW; no ECPP/APR-CL proof).
+The value passed independent BPSW/Fermat checks and has no prime factor
+$\le 10^7$. See `paper/main-100000.tex` and the scan artifacts.
 
 </details>

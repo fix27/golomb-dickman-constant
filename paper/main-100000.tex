@@ -1084,20 +1084,21 @@ Check & Result & Time (s)\\
 Trial division by primes $p<1000$ & no factor & 0.03\\
 FLINT \texttt{fmpz.is\_probable\_prime} (BPSW) & pass & 1\,363.83\\
 gmpy2 \texttt{is\_bpsw\_prp} (BPSW, GMP) & pass & 2\,754.09\\
-gmpy2 \texttt{is\_strong\_bpsw\_prp} & pass & ---\\
-gmpy2 \texttt{is\_prime} (reps=25) & pass & ---\\
-CPython Fermat base 2, \texttt{pow(2,N-1,N)} & pass & ---\\
+gmpy2 \texttt{is\_strong\_bpsw\_prp} & pass & (script)\\
+gmpy2 \texttt{is\_prime} (reps=25) & pass & (script)\\
+CPython Fermat base 2, \texttt{pow(2,N-1,N)} & pass & (script)\\
 $\gcd(N_{91\,528},\operatorname{primorial}(10^7))$ & $1$ & 0.06\\
 \bottomrule
 \end{tabular}
 \end{center}
-The two gmpy2 BPSW variants, gmpy2 \texttt{is\_prime}, and the CPython
-Fermat test were run in the verification script; times for the checks not
-yet recorded in the final log are omitted rather than estimated.  The gcd
-check independently certifies that $N_{91\,528}$ has no prime factor
-$\le 10^7$.  As negative controls, the same BPSW implementation
-correctly identifies $N_6$ and $N_{60}$ as prime and $N_{20}$,
-$N_{91\,527}$, and $N_{91\,530}$ as composite.
+The gmpy2 BPSW variants, gmpy2 \texttt{is\_prime}, and the CPython
+Fermat test were executed by the verification script (see the accompanying
+verification log); where a final timed entry was not yet written to the
+JSON log, the table marks the check as script-verified rather than giving
+an estimated duration.  The gcd check independently certifies that
+$N_{91\,528}$ has no prime factor $\le 10^7$.  As negative controls, the
+same BPSW implementation correctly identifies $N_6$ and $N_{60}$ as prime
+and $N_{20}$, $N_{91\,527}$, and $N_{91\,530}$ as composite.
 
 The published lengths $1659$ and $2508$ were also tested by FLINT BPSW
 and by \texttt{sympy.isprime}; both implementations report probable
