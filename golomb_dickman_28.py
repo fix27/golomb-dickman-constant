@@ -2588,7 +2588,7 @@ def forced_branch_crosscheck(D=2000):
         failures = []
 
         candidates = {"series": [], "cf": []}
-        n1 = min(pl["K_R"] + 1, 50000)
+        n1 = pl["K_R"] + 1
         for k in range(0, n1):
             xf, uf, lng = _est(k, pl)
             if not math.isfinite(uf):
