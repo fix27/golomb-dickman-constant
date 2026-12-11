@@ -92,6 +92,17 @@ Version note (v30).  Runtime optimisation only; no change to the proof.
   4. The process pool keeps up to 4*jobs chunk futures in flight (instead of
      2*jobs), reducing the chance that workers run dry while the parent
      accepts results and queues checkpoints.  This only changes scheduling.
+  5. asym_K() binary-searches a precomputed log-factorial table instead of
+     rescanning up to ASYM_KMAX logarithms at every node.  The table holds
+     exactly the same float sums, so the returned K (or None) is unchanged.
+  6. _heuristic_cf_min_u() follows the measured CF/series crossover,
+     max(3000, 0.20*L) with L = log(2M) + (D+G+6)*log(10), instead of the
+     fixed 3000 / 8000 / 13000 from the older CF code.  This is a routing
+     heuristic only: both branches return rigorous enclosures, so the
+     certificate stays valid.  It changes which branch each node takes, so
+     existing checkpoints are incompatible (cf_min_u is in the fingerprint);
+     start from a fresh --ckpt.  Pass --cf-min-u 13000 to reproduce the
+     previous routing exactly.
 
 Version note (v29).  Infrastructure only; no mathematical change.
 
@@ -754,6 +765,16 @@ KNOWN = (
 )  # OEIS A084945, first 100 digits after the decimal point
 
 ASYM_KMAX = 3000
+# Log-factorial table for asym_K, precomputed once per process.
+# The v28 asymptotics loop accumulated log(k) sequentially up to
+# ASYM_KMAX=3000 times per node.  The tuple below reproduces exactly
+# the same float sums, so asym_K can binary-search a strictly monotone
+# predicate and return the same K (or None) in O(log ASYM_KMAX) time.
+_ASYM_LOGFACT = [0.0]
+for _asym_j in range(1, ASYM_KMAX + 1):
+    _ASYM_LOGFACT.append(_ASYM_LOGFACT[-1] + math.log(_asym_j))
+_ASYM_LOGFACT = tuple(_ASYM_LOGFACT)
+
 # Rectangular-splitting block size for series_S.  m must stay even
 # (Kend = 1 + nblocks*m is odd).  v30 defaults to 64: the v29 benchmark
 # notes measured 48/64 about 15-20% faster than 32 on sampled series nodes
@@ -1027,14 +1048,42 @@ def log10_arb(x):
     return int(v)
 
 
-def _heuristic_cf_min_u(D):
-    """Pre-measured heuristic threshold for cf_min_u."""
-    if D < 500:
-        return 3000.0
-    elif D < 5000:
-        return 8000.0
-    else:
-        return 13000.0
+# log(2M) is a strip constant (Lemma 4): it depends only on d = 7/5
+# and the Euler-Mascheroni terms, not on D.  strip_constants() computes
+# it in Arb at 384 bits; the approximate value below is its rounded
+# logarithm, used only to pick a threshold, never in a proof step.
+_LOG_2M_APPROX = 832.0
+
+
+def _heuristic_cf_min_u(D, G=30):
+    """Pre-measured heuristic threshold for cf_min_u.
+
+    The crossover where CF becomes cheaper than the series is at about
+    0.22 * L in the cost model, where
+        L = log(2M) + (D + G + 6) * log(10) ~= 832 + (D + 36) * 2.3026
+    (cost model calibrated against the v28-header timings exp~57 ms,
+    mult~1.5 ms, div_500bit~0.09 ms, cross-checked with the mpmath
+    S-fraction step counts).
+
+    The previous fixed values 3000 / 8000 / 13000 were based on the
+    older v22 CF code, which was dominated by a different per-step cost.
+    At D=75000 they make CF carry ~22000 nodes where the series is
+    ~2x faster per node; at D=105000 the waste is ~3.5x.
+
+    The factor 0.20 is deliberately below the empirical 0.22 crossover:
+    for the narrow ambiguous band the series is chosen, which is the
+    better-tested path in this file.  The 3000 floor preserves the
+    smallest-D behaviour.
+
+    This change is NUMERICAL, not mathematical.  Both branches return
+    rigorous interval enclosures; the certificate remains valid whatever
+    the threshold.  But it does change which branch every node uses, so
+    any existing checkpoint directory becomes incompatible: cf_min_u is
+    part of the checkpoint fingerprint, and mixing is refused with
+    CheckpointSchemaError.  Run from a fresh --ckpt.
+    """
+    L = _LOG_2M_APPROX + (D + G + 6) * LN10
+    return max(3000.0, 0.20 * L)
 
 
 # ============================================================================
@@ -1206,14 +1255,36 @@ def cf_f_hull(u, gap_bits, nmax):
 
 
 def asym_K(xf, uf, lng, L_eps):
+    """First admissible asymptotic truncation index (monotone binary search).
+
+    For 0 <= K <= top = min(ASYM_KMAX, int(uf) - 1) the tested expression
+    log(K!) - (K+1)*xf is strictly decreasing, because its K -> K+1
+    difference is log(K+1) - xf < 0 (top < u keeps the inequality strict).
+    The precomputed _ASYM_LOGFACT reproduces the former sequential float
+    additions exactly, so binary search returns the same K (or None)
+    without rescanning up to 3000 logarithms at every node.
+    """
     top = min(ASYM_KMAX, int(uf) - 1)
-    lnfact = 0.0
-    for K in range(0, top + 1):
-        if K > 0:
-            lnfact += math.log(K)
-        if lng + lnfact - (K + 1) * xf - uf <= -L_eps - 3.0:
-            return K
-    return None
+    target = -L_eps - 3.0
+
+    def passes(K):
+        return lng + _ASYM_LOGFACT[K] - (K + 1) * xf - uf <= target
+
+    if top < 0:                       # uf < 1: no admissible K, as in v28
+        return None
+    if passes(0):
+        return 0
+    if top == 0 or not passes(top):
+        return None
+
+    lo, hi = 1, top
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if passes(mid):
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
 
 
 def _mk_u(k, pl):
