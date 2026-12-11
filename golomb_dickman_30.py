@@ -3524,7 +3524,10 @@ def bench_micro(D=40000):
 def bench_rsm(D=40000, values=None, cf_min_u=None):
     """Series-node time at several RS_M values (even integers only)."""
     pl = _bench_plan(D, cf_min_u)
-    targets = (30.0, 300.0, 3000.0)
+    # Sample the expensive range as well: at D >= 50000 the series nodes with
+    # u in the 10^4..5*10^4 band carry most of the block work, while the old
+    # targets (30, 300, 3000) only measured the cheap head.
+    targets = (3000.0, 10000.0, 30000.0, 45000.0)
     ks = [int(round(solve_t(math.log(uu), 0.0, 40.0) / pl["h"]))
           for uu in targets]
     ks.append(-int(round(1.0 / pl["h"])))
