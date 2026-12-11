@@ -3,13 +3,13 @@
 Read-only, no artifacts.  `force="series"` runs the production engine, which
 for v31 is the closed form S = u - gamma - ln u - E1(u).
 """
-import sys, time, math
+import sys, os, time, math
 import golomb_dickman_31 as m
 
-D = 105000
+D = int(os.environ.get("D_PLAN", "105000"))
 pl = m.make_plan(D, 30)
 print("D=%d Ebits=%d cf_min_u=%.0f engine=%s"
-      % (D, pl["Ebits"], pl["cf_min_u"], m.SERIES_ENGINE))
+      % (D, pl["Ebits"], m._heuristic_cf_min_u(D, 30), m.SERIES_ENGINE))
 us = [float(x) for x in sys.argv[1:]] or [70000.0, 80000.0, 90000.0, 100000.0]
 for uu in us:
     k = int(round(m.solve_t(math.log(uu), 0.0, 40.0) / pl["h"]))
