@@ -76,29 +76,37 @@ truncation index into the "safe" parity:
 Under either convention (symmetric [−rem, +rem] or one-sided [0, rem])
 the returned ball contains the true value.
 
-Version note (v31).  Runtime optimisation inside series_S; no change to the
-series, the truncation index, the tail bound or any mathematical input.
+Version note (v31).  Runtime optimisation of the series route; the sum, its
+truncation and every mathematical input are unchanged.
 
-  1. The block sum
-         acc = sum_{j=1}^{m-1} x^j / ((kb+j) * prod_{i<=j}(kb+i))
-     is evaluated with one common denominator per block instead of m-1
-     separate divisions.  With D_m = prod_{i=1}^{m}(kb+i) and
-     L = lcm(kb+1, ..., kb+m-1), put D = L*D_m and
-         B_j = prod_{i=j+1}^{m}(kb+i) * (L/(kb+j));
-     then acc = (sum_j x^j * B_j) / D.  This is the same rational number,
-     only regrouped.  D_m, L, D and every B_j are exact integers, so the
-     m-1 integer scalings are exact and the single Arb division carries
-     its automatic error bound.  Rigour is unchanged and the radius is
-     equal or smaller.
-  2. The change is numerically large: at D=105000 and u=20000/40000,
-     series_S() is 3.4-3.6x faster (the remaining per-block cost is the
-     two full multiplications in the pref/S updates).  Because interval
-     rounding changes, every checkpoint and certificate must be computed
-     from scratch.  program_version = 31 is part of the checkpoint
-     identity, so v30 checkpoints are refused rather than mixed.
-  3. RS_M is still 64.  With the cheaper block sum the optimal block size
-     may move upwards; bench --rsm should be re-run before a production
-     run.  The series is unchanged mathematically.
+  1. The series
+         S = sum_{k>=2} (-u)^k/(k k!)
+     is evaluated in closed form,
+         S = u - gamma - ln u - E1(u),   E1(u) = -Ei(-u),
+     using Arb's real exponential integral (arb.ei) and Arb's log.  The
+     identity is exact: Ei(z) = gamma + ln|z| + sum_{k>=1} z^k/(k k!) for
+     real z != 0 (Cauchy principal value at z < 0), hence with z = -u
+         sum_{k>=1} (-u)^k/(k k!) = -E1(u) - gamma - ln u.
+     arb.ei returns a rigorous enclosure, so the only design choice is the
+     working precision Q: E1(u) ~ e^-u/u needs a relative accuracy of about
+     thr_bits - u/ln2 and ln u an absolute accuracy of 2^-thr_bits, so
+     Q = thr_bits + 96 covers both with a wide margin.  There is no
+     truncation, hence no tail bound: the returned radius is the whole
+     error.  The classical series_S remains in the file as the reference
+     used by the audit and by --force series.
+  2. Measured on D=105000 nodes (same plan, same precision): 2.0-2.7x
+     faster than series_S.  Because interval rounding changes, every
+     checkpoint and certificate must be computed from scratch;
+     program_version = 31 is part of the checkpoint identity, so v30
+     checkpoints are refused rather than mixed.
+  3. The common-denominator regrouping of the block sum tried earlier is
+     NOT kept: at production precision u is a full-precision ball, and
+     scaling a P-bit mantissa by the ~2000-bit lcm-cleared integers costs
+     more than the divisions it replaces (22.3 s vs 19.4 s at u=20000).
+     It is only faster for short exact x, which never occurs in a run.
+  4. The cf_min_u heuristic is untouched (0.20*L).  With the faster series
+     the cf/series break-even moves upwards; bench --cf-min-u should be
+     re-run before a production run.
 
 Version note (v30).  Runtime optimisation only; no change to the proof.
 
@@ -807,6 +815,13 @@ _ASYM_LOGFACT = tuple(_ASYM_LOGFACT)
 RS_M = 64
 _EGC = {"bits": 0, "val": None}
 
+# Which engine evaluates the series sum S (v31).  "e1" uses the closed form
+# S = u - gamma - ln u - E1(u); "series" is the v30 rectangular splitting,
+# kept as the audit reference and as the --force series path.  This is a
+# numerical/runtime choice: both routes enclose the same exact value.
+SERIES_ENGINE = "e1"
+_EULER_C = {"bits": 0, "val": None}
+
 # ---------------------------------------------------------------------------
 # Release / checkpoint schema
 # ---------------------------------------------------------------------------
@@ -1227,28 +1242,14 @@ def series_S(u, uf, xf, thr_bits, m=None):
             # interval rounding.  Do not replace this block loop with a
             # "one block per pass" loop: that drops the invariants above
             # (and is slower).
-            # Common-denominator regrouping of the block sum:
-            #   acc = sum_j x^j / ((kb+j) * D_j),  D_j = prod_{i<=j}(kb+i)
-            #       = (sum_j x^j * B_j) / D,
-            # with D_m = prod_{i<=m}(kb+i), L = lcm(kb+1, ..., kb+m-1),
-            # D = L*D_m and B_j = prod_{i=j+1}^{m}(kb+i) * (L/(kb+j)).
-            # Every B_j and D is an exact integer, so this is the same
-            # rational number; one Arb division replaces m-1 of them and
-            # the multiplications by B_j are exact scalings.
-            Dm = 1
-            for i in range(1, m + 1):
-                Dm *= (kb + i)
-            L = 1
+            acc = arb(0)
+            Dprod = 1
             for j in range(1, m):
-                L = math.lcm(L, kb + j)
-            acc_num = arb(0)
-            Nj = kb + m
-            for j in range(m - 1, 0, -1):
-                acc_num += xp[j] * (Nj * (L // (kb + j)))
-                Nj *= (kb + j)
-            acc = acc_num / (L * Dm)
+                Dprod *= (kb + j)
+                acc += xp[j] / ((kb + j) * Dprod)
             S += pref * (1 + kb * acc)
-            pref = (pref * xm) * kb / ((kb + m) * Dm)
+            Dprod *= (kb + m)
+            pref = (pref * xm) * kb / ((kb + m) * Dprod)
             kb += m
         rem = 2 * abs(pref).upper()
         if rem < thr:
@@ -1338,12 +1339,57 @@ def _mk_u(k, pl):
     return em, (t - em).exp()
 
 
+def _euler_ball(bits):
+    """Euler's gamma to at least `bits` bits, cached once per process.
+
+    arb.const_euler() is capped near 10000 bits (it returns a wider ball
+    beyond that), so the value is taken from -digamma(1), which is rigorous
+    at any precision.  One evaluation at the plan's top precision costs
+    well under a second per process.
+    """
+    if _EULER_C["val"] is None or _EULER_C["bits"] < bits:
+        with _prec(ctx.prec):
+            ctx.prec = max(bits, 64)
+            val = -arb.digamma(arb(1))
+            prec_used = max(bits, 64)
+        _EULER_C["val"] = val
+        _EULER_C["bits"] = prec_used
+    return _EULER_C["val"]
+
+
+def _sum_via_e1(u, thr_bits):
+    """S = sum_{k>=2} (-u)^k/(k k!) as an Arb ball, radius < 2^-thr_bits.
+
+    Ei(z) = gamma + ln|z| + sum_{k>=1} z^k/(k k!) for real z != 0 (Cauchy
+    principal value for z < 0).  With z = -u and E1(u) = -Ei(-u):
+
+        sum_{k>=1} (-u)^k/(k k!) = -E1(u) - gamma - ln u,
+        S = sum_{k>=2} (-u)^k/(k k!) = u - gamma - ln u - E1(u).
+
+    Every step is an Arb operation with an automatic error bound, so the
+    result is a rigorous enclosure; there is no truncation and hence no
+    tail term.  Precision: E1(u) ~ e^-u/u so its relative accuracy only
+    needs thr_bits - u/ln2 bits, while ln u needs an absolute accuracy of
+    2^-thr_bits (i.e. thr_bits + log2 ln u bits).  Q = thr_bits + 96 covers
+    both with a wide margin.
+    """
+    Q = max(128, thr_bits + 96)
+    with _prec(ctx.prec):
+        ctx.prec = Q
+        e1 = -arb.ei(-u)
+        return u - _euler_ball(Q) - u.log() - e1
+
+
 def _eval_series(k, pl, P, thr_bits, uf, xf):
     with _prec(ctx.prec):
         Pv = P + (int(uf / LN2) + 16 if uf > 1 else 0)
         ctx.prec = Pv
         em, u = _mk_u(k, pl)
-        S, rem = series_S(u, uf, xf, thr_bits, m=pl.get("rs_m"))
+        if pl.get("series_engine", SERIES_ENGINE) == "e1" and uf > 0:
+            S = _sum_via_e1(u, thr_bits)
+            rem = arb(0)
+        else:
+            S, rem = series_S(u, uf, xf, thr_bits, m=pl.get("rs_m"))
         expo = -2 * u + S + arb(0, rem)
         return get_EG(Pv) * u * u * (1 + em) * expo.exp()
 
@@ -3105,7 +3151,9 @@ def critical_path_audit(D=200):
          non-zero radius.
       2. series_S is compared with series_S_naive at 150 extra bits and
          with the closed form S(u) = u - gamma - ln u - E1(u) evaluated by
-         mpmath at a precision matched to the ball.
+         mpmath at a precision matched to the ball.  When the v31 engine
+         "e1" is active, that closed form is also the production route, so
+         it is checked directly against series_S and mpmath (check 2b).
       3. cf_f_hull is compared with mpmath.e1 at 120 dps (the ball radius
          here is about 1e-60, so the reference has ~60 digits of margin).
       4. the asymptotic branch is run through node_ball(force="asym") on
@@ -3191,6 +3239,34 @@ def critical_path_audit(D=200):
                   "overlap=%-5s digits~%s"
                   % (uf, thr_bits, ok1, ok2, overlap,
                      "-" if dig1 is None else "%d" % int(dig1)))
+
+        # ------------------------------------------------------------------
+        # 2b. v31 series engine: S = u - gamma - ln u - E1(u)
+        # ------------------------------------------------------------------
+        if SERIES_ENGINE == "e1":
+            for uf, thr_bits in ((0.4, 300), (1.2, 400), (30.0, 700),
+                                 (100.0, 700), (2000.0, 900)):
+                ctx.prec = thr_bits + 700
+                u = arb(uf)
+                b0 = _sum_via_e1(u, thr_bits)
+                S1, r1 = series_S(u, uf, math.log(uf) + 1.0 / uf, thr_bits)
+                b1 = S1 + arb(0, r1)
+                dps = int((thr_bits + 150) * 0.30103) + 60
+                with _mpmath_prec(dps):
+                    uu = mpmath.mpf(uf)
+                    ref = uu - mpmath.euler - mpmath.log(uu) - mpmath.e1(uu)
+                    ok = _relative_contains(b0, ref, dps=dps)
+                    ok1 = _relative_contains(b1, ref, dps=dps)
+                    lo0 = _arb_endpoint_to_mpf(b0.lower())
+                    hi0 = _arb_endpoint_to_mpf(b0.upper())
+                    lo1 = _arb_endpoint_to_mpf(b1.lower())
+                    hi1 = _arb_endpoint_to_mpf(b1.upper())
+                    overlap = not (hi0 < lo1 or hi1 < lo0)
+                if not (ok and ok1 and overlap):
+                    failures.append("e1 u=%g thr=%d" % (uf, thr_bits))
+                print("  e1 engine: u=%-6g thr=%-4d mpmath=%-5s "
+                      "vs series=%-5s overlap=%-5s"
+                      % (uf, thr_bits, ok, ok1, overlap))
 
         # ------------------------------------------------------------------
         # 3. cf_f_hull vs mpmath at 120 dps
@@ -3562,6 +3638,9 @@ def bench_micro(D=40000):
 def bench_rsm(D=40000, values=None, cf_min_u=None):
     """Series-node time at several RS_M values (even integers only)."""
     pl = _bench_plan(D, cf_min_u)
+    # RS_M only exists in the classical rectangular-splitting engine; the
+    # v31 closed-form engine ignores it, so force the classical route here.
+    pl["series_engine"] = "series"
     # Sample the expensive range as well: at D >= 50000 the series nodes with
     # u in the 10^4..5*10^4 band carry most of the block work, while the old
     # targets (30, 300, 3000) only measured the cheap head.
@@ -3852,7 +3931,7 @@ def _cmd_verify_certificate(args):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        prog="golomb_dickman_29",
+        prog="golomb_dickman_%s" % VERSION,
         description="Rigorous interval-arithmetic certificate for the "
                     "Golomb\u2013Dickman constant (v%s, checkpoint schema v%d)."
                     % (VERSION, CHECKPOINT_SCHEMA_VERSION),
