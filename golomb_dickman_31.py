@@ -820,8 +820,10 @@ _EGC = {"bits": 0, "val": None}
 
 # Which engine evaluates the series sum S (v31).  "e1" uses the closed form
 # S = u - gamma - ln u - E1(u); "series" is the v30 rectangular splitting,
-# kept as the audit reference and as the --force series path.  This is a
-# numerical/runtime choice: both routes enclose the same exact value.
+# kept as the audit reference (crosscheck check 2b, and every node comparison
+# run against a v30 certificate).  A per-plan override is possible through
+# pl["series_engine"], which bench_rsm uses to time the classical engine.
+# This is a numerical/runtime choice: both routes enclose the same exact value.
 SERIES_ENGINE = "e1"
 _EULER_C = {"bits": 0, "val": None}
 
@@ -1556,6 +1558,14 @@ def autotune_cf_min_u(pl, log=print):
       there are handled by the asymptotic branch, not cf or series.  The
       0.30 factor is empirical; it is a speed heuristic, not a
       correctness constraint.
+
+    The candidates are scanned in increasing u and the scan stops at the
+    first u where cf wins.  Order matters: the CF step count is not
+    monotone in u (the S-fraction can be much cheaper at 10^5 than at
+    5*10^4), but the break-even itself only moves upwards when the series
+    engine becomes faster, so an ascending scan finds it.  A descending
+    scan, as used through v30, returns None immediately once the series is
+    faster at the first candidate — which is what the v31 engine does.
     """
     L_eps = pl["Ebits"] * LN2
 
@@ -1563,7 +1573,8 @@ def autotune_cf_min_u(pl, log=print):
     u_max_plan = (pl["N"] + 8) * 10.0
     hard_ceiling = min(u_max_plan / 2.0, 0.30 * L_eps)
 
-    all_candidates = (20000, 16000, 13000, 10000, 8000, 6000, 4500, 3000)
+    all_candidates = (20000, 30000, 40000, 50000, 60000, 80000,
+                      100000, 120000, 150000, 200000)
     candidates = [uu for uu in all_candidates if uu <= hard_ceiling]
 
     if not candidates:
@@ -1590,7 +1601,6 @@ def autotune_cf_min_u(pl, log=print):
             % (uu, res["series"], res["cf"]))
         if res["cf"] < 0.9 * res["series"]:
             cand = uu
-        else:
             break
 
     if cand is None:
