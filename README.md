@@ -46,7 +46,8 @@ GitHub pre-release [`v100000`](https://github.com/fix27/golomb-dickman-constant/
 ## Интервальная сертификация
 
 Сертификат содержит целые $\Lambda_-<\Lambda_+$ и масштаб $S$, для которых
-обе границы $10^{100000}\Lambda_\pm/2^S$ дают одну и ту же десятичную ячейку:
+выполняется $\Lambda_-/2^S<\Lambda_+/2^S$ и обе границы
+$10^{100000}\Lambda_\pm/2^S$ дают одну и ту же десятичную ячейку:
 
 $$
 \left\lfloor\frac{10^{100000}\Lambda_-}{2^S}\right\rfloor
