@@ -20,6 +20,7 @@ Only ``PASS`` exits with code 0.
 Levels
 ------
     A (50,000)        certificate/digits/b-file, exact integer arithmetic
+    A (parser)        hardened certificate parser: positive/negative tests
     A (40,000)        the previous result, unchanged
     B' (chunks)       checkpoint structure, coverage and exact sums
     Arb (50,000)      independent node-by-node Arb audit (required)
@@ -163,6 +164,7 @@ def build_levels(args: argparse.Namespace) -> list[tuple[str, list[str], bool]]:
             ],
             True,
         ),
+        ("A (parser)", ["test_certificate_parser.py"], True),
         ("A (40,000)", ["verify_40000.py"], True),
         (
             "B' (chunks)",

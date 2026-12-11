@@ -81,20 +81,27 @@ Version note (v29).  Infrastructure only; no mathematical change.
   1. The Level-A certificate checks now live in verification/certificate.py.
      Both this program and verification/verify_certificate.py import that one
      module, so there is a single implementation rather than two copies.
-  2. New subcommand `verify-certificate` runs the shared core against a
-     published certificate without recomputing the integral.  It parses the
-     text certificate and checks 0 < lam_lo < lam_hi, the scale of S, the
-     decimal-cell equality floor(10^D lam_lo/2^S) == floor(10^D lam_hi/2^S),
-     the width bound, an optional b-file and the OEIS prefix.
-  3. --sha256 NAME=HEX and --sha256-manifest FILE are real comparisons: every
+  2. parse_certificate() is now strict (lean/OPEN_ITEMS.md item 7): it
+     recomputes a = floor(10^D*lam_lo/2^S) and b = floor(10^D*lam_hi/2^S),
+     requires a == b and digits == str(a).zfill(D), and checks
+     0 < lam_lo < lam_hi plus the width bound.  It delegates to
+     verification/certificate.py, so `replay` and `verify-certificate` share
+     one parser and a mathematically inconsistent certificate is rejected.
+  3. New subcommand `verify-certificate` runs the shared core against a
+     published certificate without recomputing the integral.  It checks the
+     interval, an optional b-file and the OEIS prefix.
+  4. --sha256 NAME=HEX and --sha256-manifest FILE are real comparisons: every
      input actually read is hashed and compared; a mismatch fails with a
      non-zero exit.  Without a trusted reference the hash is reported as
      UNVERIFIED, never as matched.
-  4. `verify-certificate` skips _env_check and the rational tests, so it does
+  5. `verify-certificate` skips _env_check and the rational tests, so it does
      not touch Arb or the plan.  The shared core is standard-library only; the
      main program still imports python-flint at start-up as before, so where
      flint is unavailable use verification/verify_certificate.py directly.
      The certificate format and all existing artefacts are unchanged.
+     golomb_dickman_27.py stays byte-identical: its SHA-256 is the
+     source_sha256 recorded in the 75k and 100k checkpoints.  v28 is kept as a
+     historical fork; v29 is the hardened current tool.
 
 Version note (v28).  Minimal patch over v27:
 
@@ -2163,27 +2170,25 @@ def run_certificate(D, G=30, jobs=0, chunk=0, ckpt=None, out=None,
 # ---------------------------------------------------------------------------
 
 def parse_certificate(path):
-    """Read S, lam_lo, lam_hi and the digit string from a certificate."""
-    with open(path, encoding="utf-8") as f:
-        text = f.read()
-    lines = text.splitlines()
-    if len(lines) < 4:
-        raise ArithmeticError("%s: truncated certificate" % path)
-    import re
-    m_s = re.search(r"\bS=(\d+)\b", lines[1])
-    m_lo = re.search(r"\blam_lo=(\d+)\b", lines[1])
-    m_hi = re.search(r"\blam_hi=(\d+)\b", lines[2])
-    if not (m_s and m_lo and m_hi):
-        raise ArithmeticError("%s: cannot parse S/lam_lo/lam_hi" % path)
-    digits_line = lines[3].strip()
-    if not digits_line.startswith("0."):
-        raise ArithmeticError("%s: fourth line is not 0.<digits>" % path)
-    digits = digits_line[2:]
-    if not digits.isdigit():
-        raise ArithmeticError("%s: non-digit character in digit line" % path)
-    return {"path": path, "D": len(digits), "S": int(m_s.group(1)),
-            "lam_lo": int(m_lo.group(1)), "lam_hi": int(m_hi.group(1)),
-            "digits": digits}
+    """Read and strictly validate a certificate (lean/OPEN_ITEMS.md item 7).
+
+    Delegates to ``verification/certificate.py`` so the main program and
+    ``verification/verify_certificate.py`` share one parser.  Beyond the
+    structural format, it requires
+
+      0 < lam_lo < lam_hi,
+      a = floor(10^D * lam_lo / 2^S) == b = floor(10^D * lam_hi / 2^S),
+      digits == str(a).zfill(D),
+      (lam_hi - lam_lo) * 10^D < 2^S.
+
+    A structurally valid but mathematically inconsistent certificate raises
+    ArithmeticError instead of being accepted.
+    """
+    module = _load_certificate_module()
+    try:
+        return module.strict_parse_certificate(path)
+    except module.CheckError as exc:
+        raise ArithmeticError(str(exc))
 
 
 def replay_certificate(cert_path, jobs=0, chunk=200, G=30,

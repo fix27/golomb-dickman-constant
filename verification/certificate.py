@@ -239,6 +239,48 @@ def parse_certificate(path: Path) -> tuple[int, int, int, str]:
     return scale_bits, lam_lo, lam_hi, digits
 
 
+def strict_parse_certificate(path) -> dict[str, object]:
+    """Parse and fully validate a certificate; return a dict.
+
+    Applies the structural checks of :func:`parse_certificate` and the
+    mathematical consistency required by ``lean/OPEN_ITEMS.md`` item 7:
+
+      * 0 < lam_lo < lam_hi (in :func:`parse_certificate`);
+      * a = floor(10^D * lam_lo / 2^S) == b = floor(10^D * lam_hi / 2^S);
+      * digits == str(a).zfill(D);
+      * (lam_hi - lam_lo) * 10^D < 2^S, so the width is below one unit in the
+        D-th decimal place.
+
+    Raises :class:`CheckError` on any violation.  This is the parser used by
+    ``golomb_dickman_29.py replay`` and ``verify-certificate``, so a
+    structurally valid but mathematically inconsistent certificate is rejected.
+    """
+    cert_path = Path(path)
+    scale_bits, lam_lo, lam_hi, digits = parse_certificate(cert_path)
+    D = len(digits)
+    scale = 10**D
+    lower = (lam_lo * scale) >> scale_bits
+    upper = (lam_hi * scale) >> scale_bits
+    if lower != upper:
+        fail(f"{cert_path.name}: interval crosses a decimal boundary")
+    proven = str(lower).zfill(D)
+    if proven != digits:
+        fail(f"{cert_path.name}: digits are not floor(10^D * lam_lo / 2^S)")
+    if (lam_hi - lam_lo) * scale >= (1 << scale_bits):
+        fail(
+            f"{cert_path.name}: width is not below one unit in the "
+            f"D-th decimal place"
+        )
+    return {
+        "path": str(cert_path),
+        "D": D,
+        "S": scale_bits,
+        "lam_lo": lam_lo,
+        "lam_hi": lam_hi,
+        "digits": digits,
+    }
+
+
 def decimal_position(width: int, scale_bits: int) -> tuple[int, str]:
     """k and mantissa with width >= 10^-k, using exact integer comparisons."""
     two_s = 1 << scale_bits
@@ -435,6 +477,7 @@ __all__ = [
     "read_decimal_reference",
     "read_ascii_lf",
     "parse_certificate",
+    "strict_parse_certificate",
     "decimal_position",
     "check_bfile",
     "common_prefix",

@@ -39,7 +39,9 @@ python verification/independent_quadrature.py --digits 1000
 `python verification/run_all.py` runs levels A and B together, and
 `--digits N` adds level C.  It also runs the independent Arb audit
 (`verify_all_arb.py`), which is the only level that can turn the overall
-verdict into `PASS`:
+verdict into `PASS`.  A separate `A (parser)` level runs
+`test_certificate_parser.py`, which checks that the hardened parser rejects
+truncated, malformed and mathematically inconsistent certificates:
 
 ```sh
 python verification/run_all.py                    # Arb level NOT_RUN -> INCOMPLETE
@@ -135,6 +137,7 @@ repository, whose checkpoints are too large to ship here.
 | Level | Cost | Establishes | Does **not** establish |
 |-------|------|-------------|------------------------|
 | A | seconds | SHA-256 of all inputs; `0 < lam_lo < lam_hi`; `floor(10^D*lam_lo/2^S) = floor(10^D*lam_hi/2^S)`; the digits file equals that integer; the interval is narrower than one unit in the D-th place; the b-file matches digit by digit; the first 102 digits match OEIS A084945 | that the constant really lies in the published interval |
+| A (parser) | <1 s | a valid decimal cell is accepted and truncated, malformed, CRLF, out-of-cell and `lam_lo<=0` / `lam_hi<=lam_lo` certificates are rejected (`test_certificate_parser.py`) | that the certificate was produced by a correct computation |
 | B | seconds | meta-parameters reproduce from the formulas; chunk coverage 1..1,209 of the 40,000-digit run is contiguous; the integer certificate arithmetic reproduces `lam_lo`, `lam_hi`; the discretisation bound and both tails reproduce the corrections `B`, `TR`, `TL`; nodes recomputed from scratch in `Decimal` agree with the saved balls | the Arb enclosure itself (that needs `verify_checkpoints_arb.py` and python-flint) |
 | Arb | tens of minutes–hours | every node of the 50,000-digit run is recomputed in Arb from `G(t)=exp(-u-E1(u))u(1+e^{-t})` with Arb's own `E1`; every recomputed chunk interval is contained in the saved one; the recomputed total is contained in the certificate; `B`, `C` cover the recomputed discretisation and tail bounds | that the digits are right if Arb itself is wrong |
 | C | minutes–days | the leading digits reproduce from a different formula arrangement, a different quadrature rule, and a different library | rigour: mpmath is floating point, so this is numerical evidence |
