@@ -76,8 +76,8 @@ truncation index into the "safe" parity:
 Under either convention (symmetric [−rem, +rem] or one-sided [0, rem])
 the returned ball contains the true value.
 
-Version note (v31).  Runtime optimisation of the series route; the sum, its
-truncation and every mathematical input are unchanged.
+Version note (v31).  Runtime optimisation of the series route; the value, the
+proof structure and every mathematical input are unchanged.
 
   1. The series
          S = sum_{k>=2} (-u)^k/(k k!)
@@ -92,21 +92,24 @@ truncation and every mathematical input are unchanged.
      thr_bits - u/ln2 and ln u an absolute accuracy of 2^-thr_bits, so
      Q = thr_bits + 96 covers both with a wide margin.  There is no
      truncation, hence no tail bound: the returned radius is the whole
-     error.  The classical series_S remains in the file as the reference
-     used by the audit and by --force series.
+     error.  gamma comes from arb.const_euler(), whose ball is tight at
+     every precision (measured 2^-399999 at prec 400000).  The classical
+     series_S remains in the file as the reference used by the audit
+     (crosscheck check 2b compares the two routes node by node).
   2. Measured on D=105000 nodes (same plan, same precision): 2.0-2.7x
-     faster than series_S.  Because interval rounding changes, every
-     checkpoint and certificate must be computed from scratch;
-     program_version = 31 is part of the checkpoint identity, so v30
-     checkpoints are refused rather than mixed.
+     faster than series_S, all node radii below 2^-Ebits and every
+     interval overlapping the series ball.  Because interval rounding
+     changes, every checkpoint and certificate must be computed from
+     scratch; program_version = 31 is part of the checkpoint identity, so
+     v30 checkpoints are refused rather than mixed.
   3. The common-denominator regrouping of the block sum tried earlier is
      NOT kept: at production precision u is a full-precision ball, and
      scaling a P-bit mantissa by the ~2000-bit lcm-cleared integers costs
      more than the divisions it replaces (22.3 s vs 19.4 s at u=20000).
      It is only faster for short exact x, which never occurs in a run.
-  4. The cf_min_u heuristic is untouched (0.20*L).  With the faster series
-     the cf/series break-even moves upwards; bench --cf-min-u should be
-     re-run before a production run.
+  4. cf_min_u: see the measured crossover in _heuristic_cf_min_u(); with the
+     faster series the cf/series break-even moves up, so the routing factor
+     is larger than v30's 0.20.
 
 Version note (v30).  Runtime optimisation only; no change to the proof.
 
@@ -1340,18 +1343,24 @@ def _mk_u(k, pl):
 
 
 def _euler_ball(bits):
-    """Euler's gamma to at least `bits` bits, cached once per process.
+    """Euler's gamma enclosed to at least `bits` bits, cached per process.
 
-    arb.const_euler() is capped near 10000 bits (it returns a wider ball
-    beyond that), so the value is taken from -digamma(1), which is rigorous
-    at any precision.  One evaluation at the plan's top precision costs
-    well under a second per process.
+    arb.const_euler() is rigorous at every precision: measured on this
+    build, its radius is 2^-399999 at prec 400000 (2.1 s) and 2^-33999 at
+    prec 34000 (0.03 s), i.e. one bit better than 2^-prec.  (An earlier
+    note in this file claimed a 10000-bit ceiling; that is false for both
+    const_euler and -digamma(1) here, and the measurement above is the
+    check.)  The plan top precision therefore costs ~2 s once per worker
+    process, which is negligible against a production run.
+
+    The cache is monotone: a wider-than-needed ball is never returned, and
+    a call with a smaller `bits` reuses the tighter cached value.
     """
     if _EULER_C["val"] is None or _EULER_C["bits"] < bits:
+        prec_used = max(int(bits), 64)
         with _prec(ctx.prec):
-            ctx.prec = max(bits, 64)
-            val = -arb.digamma(arb(1))
-            prec_used = max(bits, 64)
+            ctx.prec = prec_used
+            val = arb.const_euler()
         _EULER_C["val"] = val
         _EULER_C["bits"] = prec_used
     return _EULER_C["val"]
