@@ -1070,10 +1070,13 @@ def _heuristic_cf_min_u(D, G=30):
     At D=75000 they make CF carry ~22000 nodes where the series is
     ~2x faster per node; at D=105000 the waste is ~3.5x.
 
-    The factor 0.20 is deliberately below the empirical 0.22 crossover:
-    for the narrow ambiguous band the series is chosen, which is the
-    better-tested path in this file.  The 3000 floor preserves the
-    smallest-D behaviour.
+    The factor 0.20 is deliberately just below the empirical 0.22
+    crossover: CF is enabled slightly earlier than the cost-model optimum,
+    so the narrow [0.20*L, 0.22*L] band takes CF even though the series is
+    marginally cheaper there.  That costs a few percent inside the band
+    and keeps the routing a little closer to the CF-heavy v29 behaviour;
+    below 0.20*L the series remains the default.  The 3000 floor preserves
+    the smallest-D behaviour.
 
     This change is NUMERICAL, not mathematical.  Both branches return
     rigorous interval enclosures; the certificate remains valid whatever
@@ -1447,7 +1450,7 @@ def autotune_cf_min_u(pl, log=print):
 
     Returns the measured threshold u above which cf beats series by at
     least 10%, or None when no such threshold was found.  The caller is
-    expected to fall back to _heuristic_cf_min_u(D) in the None case.
+    expected to fall back to _heuristic_cf_min_u(D, G) in the None case.
 
     Candidate filtering
     -------------------
@@ -1945,7 +1948,7 @@ def compute_chunks(pl, jobs, chunk, ckpt, deadline=None, log=print,
             raise CheckpointSchemaError(
                 "%s: legacy checkpoint metadata (%s).  This build writes %s.  "
                 "Nothing was read or overwritten.  Either run\n"
-                "  python golomb_dickman_29.py migrate-checkpoints --ckpt %s "
+                "  python golomb_dickman_30.py migrate-checkpoints --ckpt %s "
                 "--digits %d --chunk %d\n"
                 "to convert it for audit use, or choose a fresh --ckpt."
                 % (ckpt, ", ".join(legacy), CHECKPOINT_META_NAME,
@@ -2198,11 +2201,11 @@ def run_certificate(D, G=30, jobs=0, chunk=0, ckpt=None, out=None,
                 cf_min_u = measured
                 print("  autotune measured cf_min_u = %.0f" % cf_min_u)
             else:
-                cf_min_u = _heuristic_cf_min_u(D)
+                cf_min_u = _heuristic_cf_min_u(D, G)
                 print("  autotune found no speedup; using heuristic "
                       "cf_min_u = %.0f" % cf_min_u)
         else:
-            cf_min_u = _heuristic_cf_min_u(D)
+            cf_min_u = _heuristic_cf_min_u(D, G)
             print("  using heuristic cf_min_u = %.0f "
                   "(pass --cf-min-u for a measured value, or --autotune to benchmark)"
                   % cf_min_u)
@@ -2329,7 +2332,7 @@ def replay_certificate(cert_path, jobs=0, chunk=200, G=30,
             "certificate S=%d but make_plan(D=%d, G=%d) gives S=%d; "
             "use the --guard value that produced the certificate"
             % (S, D, G, pl["S"]))
-    pl["cf_min_u"] = _heuristic_cf_min_u(D)
+    pl["cf_min_u"] = _heuristic_cf_min_u(D, G)
     log("Level B replay: D=%d S=%d nodes=%d chunk=%d jobs=%s"
         % (D, S, pl["nodes"], chunk, jobs or "auto"))
     chunks = compute_chunks(pl, jobs, chunk, None,
@@ -3573,7 +3576,7 @@ def _cmd_certify(args):
         print("A strict run recomputes every chunk in Arb; accepting saved "
               "pickles cannot be proof-bearing.", file=sys.stderr)
         print("Use the separate command:", file=sys.stderr)
-        print("  python golomb_dickman_29.py audit-resume --digits %d --ckpt %s"
+        print("  python golomb_dickman_30.py audit-resume --digits %d --ckpt %s"
               % (args.digits, args.ckpt or "<dir>"), file=sys.stderr)
         print("or pass --certify-mode audit explicitly (AUDIT ONLY, no certificate).",
               file=sys.stderr)
@@ -3627,7 +3630,7 @@ def _cmd_audit_resume(args):
 def _cmd_migrate(args):
     try:
         pl = make_plan(args.digits, args.guard)
-        pl["cf_min_u"] = _heuristic_cf_min_u(args.digits)
+        pl["cf_min_u"] = _heuristic_cf_min_u(args.digits, args.guard)
         chunk = args.chunk
         if not chunk:
             schema, legacy = scan_checkpoint_schema(args.ckpt)
