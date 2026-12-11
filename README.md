@@ -17,54 +17,58 @@ $$\lambda=0.624329988543550870992936383100837244\ldots$$
 ## Интегральные представления
 
 $$
-\lambda=\int_0^1 e^{\mathrm{li}(t)}\,dt
-=\int_0^\infty e^{-t-E_1(t)}\,dt
-=\int_0^\infty\frac{\rho(t)}{t+2}\,dt
-=\int_0^\infty\frac{\rho(t)}{(t+1)^2}\,dt .
+\lambda=\int_0^1 e^{\mathrm{li}(t)}\,\mathrm{d}t
+=\int_0^\infty e^{-t-E_1(t)}\,\mathrm{d}t
+=\int_0^\infty\frac{\rho(t)}{t+2}\,\mathrm{d}t
+=\int_0^\infty\frac{\rho(t)}{(t+1)^2}\,\mathrm{d}t .
 $$
 
 Здесь $\mathrm{li}$ — интегральный логарифм,
 $E_1(t)=\int_t^\infty e^{-s}/s\,ds$ — экспоненциальный интеграл, $\rho$ —
 функция Дикмана. Расчёт использует второе представление после подстановки
-Такахаси–Мори; подробности метода — в [`75000/README.md`](75000/README.md).
+Такахаси–Мори; подробности метода — в [`75000/README.md`](75000/README.md) и
+[`audit/08-100000.md`](audit/08-100000.md).
 
-## Текущий результат: 75 000 знаков
+## Текущий результат: 100 000 знаков
 
-Релиз [`v75000`](RELEASE_v75000.md) (Zenodo DOI
-[10.5281/zenodo.24567561](https://doi.org/10.5281/zenodo.24567561)).
-Первые **75 000** десятичных знаков доказаны усечением, а не вычислены
-приближённо.
+GitHub pre-release [`v100000`](https://github.com/fix27/golomb-dickman-constant/releases/tag/v100000)
+(Zenodo DOI [10.5281/zenodo.24658344](https://doi.org/10.5281/zenodo.24658344)).
+Первые **100 000** десятичных знаков получены как доказанное усечение,
+а не приближённое вычисление.
 
 | Артефакт | Файл |
 |---|---|
-| Сертификат | [`75000/golomb_dickman_75000_certified.txt`](75000/golomb_dickman_75000_certified.txt) |
-| Цифры, одной строкой | [`golomb_dickman_75000_digits.txt`](golomb_dickman_75000_digits.txt) |
-| b-file для OEIS (75 000 термов, **не отправлен**) | [`submission/b084945.txt`](submission/b084945.txt) |
-| Программа и чекпоинты | [`75000/`](75000/), [`golomb_dickman_27.py`](golomb_dickman_27.py) |
+| Сертификат | [`100000/golomb_dickman_100000_certified.txt`](100000/golomb_dickman_100000_certified.txt) |
+| Цифры, одной строкой | [`golomb_dickman_100000_digits.txt`](golomb_dickman_100000_digits.txt) |
+| b-file для OEIS (100 000 термов, **не отправлен**) | [`submission/b084945.txt`](submission/b084945.txt) |
+| Программа и чекпоинты | [`100000/`](100000/), [`golomb_dickman_27.py`](golomb_dickman_27.py) |
 
 ## Интервальная сертификация
 
 Сертификат содержит целые $\Lambda_-<\Lambda_+$ и масштаб $S$, для которых
+обе границы $10^{100000}\Lambda_\pm/2^S$ дают одну и ту же десятичную ячейку:
 
-$$\left\lfloor\frac{10^{75000}\Lambda_-}{2^S}\right\rfloor
-=\left\lfloor\frac{10^{75000}\Lambda_+}{2^S}\right\rfloor
-=\lfloor 10^{75000}\lambda\rfloor .$$
+$$
+\left\lfloor\frac{10^{100000}\Lambda_-}{2^S}\right\rfloor
+=\left\lfloor\frac{10^{100000}\Lambda_+}{2^S}\right\rfloor
+=\lfloor 10^{100000}\lambda\rfloor .
+$$
 
-Значит, весь интервал $[\Lambda_-/2^S,\Lambda_+/2^S]$ попадает в одну
+То есть весь интервал $[\Lambda_-/2^S,\Lambda_+/2^S]$ попадает в одну
 десятичную ячейку, и цифры следуют точно.
 
 | Параметр сертификата | Значение |
 |---|---|
-| $D$ (сертифицированных знаков) | 75 000 |
-| $S$ | 249 341 |
-| $h$ (шаг сетки) | $54\,039\,302/2^{40}$ |
+| $D$ (сертифицированных знаков) | 100 000 |
+| $S$ | 332 390 |
+| $h$ (шаг сетки) | $40\,583\,008/2^{40}$ |
 | $B$ | 1 |
-| $C=T_R+T_L+B$ | 34 133 488 394 318 882 |
-| Ширина интервала | $5.8205594787\times10^{-75043}$ |
+| $C=T_R+T_L+B$ | 2 761 084 895 641 957 |
+| Ширина интервала | $\approx 9.5\times10^{-100044}$ (≈43 запасных знака) |
 
 Полная таблица ($G$, $K_L,K_R$, показатели радиусов, $T_R,T_L$), хеши и
-оговорки — в [`75000/README.md`](75000/README.md); протокол запуска — в
-[`audit/06-75000.md`](audit/06-75000.md).
+оговорки — в [`audit/08-100000.md`](audit/08-100000.md); протокол запуска — там
+же.
 
 ## Быстрая проверка
 
@@ -74,18 +78,20 @@ $$\left\lfloor\frac{10^{75000}\Lambda_-}{2^S}\right\rfloor
 git clone https://github.com/fix27/golomb-dickman-constant.git
 cd golomb-dickman-constant
 python verification/verify_certificate.py \
-    --cert 75000/golomb_dickman_75000_certified.txt \
-    --digits-file golomb_dickman_75000_digits.txt \
-    --sha256-manifest 75000/SHA256SUMS.txt \
+    --cert 100000/golomb_dickman_100000_certified.txt \
+    --digits-file golomb_dickman_100000_digits.txt \
     --bfile submission/b084945.txt \
-    --sha256 b084945.txt=05584c9d3f0afccbfb9a1d8c8f28177a33a30be3ec880dc6ffe481a136b19241
+    --sha256 golomb_dickman_100000_certified.txt=210dd362d0460548f61294c38c8fa9df47ed453f5bd62275eafac35c4ef1fc7c \
+    --sha256 golomb_dickman_100000_digits.txt=3b208a1177a78cb5838842992ae5d760d6e8c0d22580bec0335aaa196ac45952 \
+    --sha256 b084945.txt=22cad5703cf8a3a7e52d500820aca753bd9de679ae457918e5b7a22ef4606a5d
 ```
 
-Ожидается `OK: 75000 digits certified (interval arithmetic)`, `b-file: 75000
+Ожидается `OK: 100000 digits certified (interval arithmetic)`, `b-file: 100000
 terms`, `OEIS prefix: checked`, три `MATCH` и код возврата 0. Скрипт проверяет
 целочисленный интервал, цифры, согласованность b-файла и 102-значный префикс
-OEIS. Команда аудита структуры 4 767 чанков, полный CLI и режимы расчёта даны
-один раз в [`75000/README.md`](75000/README.md) — здесь они не повторяются.
+OEIS. Команда аудита структуры 6 503 чанков и протокол запуска — в
+[`audit/08-100000.md`](audit/08-100000.md); полный CLI и режимы расчёта — в
+[`75000/README.md`](75000/README.md).
 Полный пересчёт узлов в Arb требует
 [`python-flint`](https://github.com/flintlib/python-flint) и часов работы;
 [`mpmath`](https://mpmath.org/) нужен только для численной перепроверки.
@@ -93,23 +99,25 @@ OEIS. Команда аудита структуры 4 767 чанков, пол�
 ## Статус независимой проверки
 
 - Целочисленная проверка сертификата, цифр и b-файла — **PASS**.
-- Аудит структуры и сумм 4 767 чанков — **PASS**.
-- Независимая квадратура `mpmath` (tanh-sinh и Gauss–Legendre) — 320
-  совпадающих знаков при запросе 300; это численная, не доказательная проверка.
-- **Полный Arb-аудит всех 476 648 узлов — NOT_RUN**: пересчитаны только первые
-  20 чанков (2 000 узлов), все contained. Итоговый статус — **INCOMPLETE**, а
-  не `PASS`.
+- Аудит структуры и сумм 6 503 чанков — **PASS**.
+- Независимая квадратура `mpmath` (tanh-sinh и Gauss–Legendre) — 340
+  совпадающих знаков при запросе 320; это численная, не доказательная проверка.
+- **Полный Arb-аудит всех 650 273 узлов — NOT_RUN**: пересчитаны 16 чанков
+  (1 573 узла), все contained. Итоговый статус — **INCOMPLETE**, а не `PASS`.
 
-Это расширение ранее опубликованного результата, а не заявка на рекорд и не
-приоритетная заявка. Нормальность $\lambda$ остаётся открытой проблемой.
+Это расширение опубликованного результата; заявки на рекорд или приоритет
+нет. Нормальность $\lambda$ остаётся открытой проблемой.
 
 Инструмент: [`golomb_dickman_28.py`](golomb_dickman_28.py) — форк v27 с
 исправлениями checkpoint-логики, безопасной загрузкой pickle и встроенным
-профилировщиком (`bench`). Канонический сертификат получен v27; значение
-`RS_M` по умолчанию остаётся 32, поэтому существующие артефакты не меняются.
+профилировщиком (`bench`). Канонический сертификат на 100 000 знаков получен
+v27 через [`100000/gd_27_turbo.py`](100000/gd_27_turbo.py); значение `RS_M`
+по умолчанию остаётся 32, поэтому существующие артефакты не меняются.
 
 ## Предыдущие результаты
 
+- [`75000/`](75000/README.md) — 75 000 знаков, $S=249341$; сертификат,
+  чекпоинты и отдельное описание сохранены.
 - [`50000/`](50000/README.md) — 50 000 знаков, $S=166293$; сертификат и
   чекпоинты сохранены, отдельный файл цифр и b-file удалены.
 - [`40000/`](40000/README.md) и [`40000-v2/`](40000-v2/README.md) — 40 000
@@ -139,9 +147,8 @@ Default Project; артефакты сканирования: `prefix_primes_sca
 | 1659, 2508 | вероятно простые (BPSW), как и в опубликованных данных |
 | **91 528** | **вероятно простой (BPSW)**, новый кандидат; ECPP/APR-CL доказательство не выполнялось |
 
-Независимые проверки $N_{91528}$: FLINT BPSW, gmpy2 BPSW/strong-BPSW/`is_prime`,
-тест Ферма по основанию 2 на CPython big integers, пробное деление на все
-простые $<1000$, и $\gcd(N_{91528}, \operatorname{primorial}(10^7))=1$.
+Независимые проверки $N_{91528}$: BPSW во FLINT и gmpy2, тест Ферма по
+основанию 2 и проверка отсутствия простых делителей $\le 10^7$.
 Отрицательные контроли ($N_{20}, N_{91527}, N_{91530}$ — составные; $N_6, N_{60}$ — простые)
 проходят. Значение не следует называть доказанным простым без ECPP/APR-CL
 сертификата.
@@ -165,8 +172,11 @@ SHA-256 десятичной строки значения + LF:
   [`paper/ARXIV_SUBMISSION.md`](paper/ARXIV_SUBMISSION.md).
 - Формализации отдельных лемм: [`coq/`](coq/README.md) и [`lean/`](lean/);
   они экспериментальны и не заменяют сертификат.
-- Материалы релиза: [`RELEASE_v75000.md`](RELEASE_v75000.md),
-  [`.zenodo.json`](.zenodo.json), [`CITATION.cff`](CITATION.cff).
+- Материалы релиза: GitHub release
+  [`v100000`](https://github.com/fix27/golomb-dickman-constant/releases/tag/v100000),
+  Zenodo [`24658344`](https://zenodo.org/records/24658344); предыдущая версия —
+  [`RELEASE_v75000.md`](RELEASE_v75000.md), [`.zenodo.json`](.zenodo.json),
+  [`CITATION.cff`](CITATION.cff).
 - Письма и статус отправок: [`submission/EMAILS.md`](submission/EMAILS.md),
   фиксация упоминания MathWorld —
   [`submission/MATHWORLD_MENTION.md`](submission/MATHWORLD_MENTION.md). Отправки
@@ -174,7 +184,7 @@ SHA-256 десятичной строки значения + LF:
 - Описание уровней проверки и их ограничений —
   [`verification/README.md`](verification/README.md).
 
-## База доверия и ограничения
+## Зависимости и ограничения
 
 Доказательство условно относительно: корректности интервальной арифметики
 [Arb](https://arblib.org/) (`python-flint`), теоремы о трапециях для
@@ -182,9 +192,7 @@ SHA-256 десятичной строки значения + LF:
 Thm 5.1), классической теоремы Стилтьеса о подходящих дробях, лемм из
 docstring вычислителя (§1–§7) и точной целочисленной арифметики Python.
 Это не проверка в proof assistant. Хеши связывают имя файла с байтами, но
-сами по себе ничего не доказывают. При `core.autocrlf=true` рабочая копия на
-Windows может получить CRLF — для OEIS и проверок берите LF-файлы из
-репозитория.
+сами по себе ничего не доказывают.
 
 Лицензия: [MIT](LICENSE) © 2026 Поздняков Константин.
 
@@ -192,14 +200,15 @@ Windows может получить CRLF — для OEIS и проверок б�
 <summary><b>English summary</b></summary>
 
 This repository contains an interval-arithmetic certificate for the first
-**75,000 decimal digits** of the Golomb–Dickman constant (release `v75000`,
-DOI 10.5281/zenodo.24567561). The certificate proves that the whole interval
-lies in one decimal cell; its width is $5.8206\times10^{-75043}$ (42.235 guard
-digits, $S=249341$). Certificate checks and the 4,767-chunk audit pass, but the
-full Arb re-audit of all 476,648 nodes was **not run** (2,000 nodes checked),
-so the overall status is `INCOMPLETE`, not `PASS`. Earlier 50,000- and
-40,000-digit results are preserved in `50000/` and `40000/`. This is an
-extension of a published computation, not a world-record or priority claim.
+**100,000 decimal digits** of the Golomb–Dickman constant (release `v100000`,
+DOI 10.5281/zenodo.24658344). The certificate proves that the whole interval
+lies in one decimal cell; its width is $\approx 9.5\times10^{-100044}$ (about
+43 guard digits, $S=332390$). Certificate checks and the 6,503-chunk audit
+pass, but the full Arb re-audit of all 650,273 nodes was **not run** (1,573
+nodes checked), so the overall status is `INCOMPLETE`, not `PASS`. Earlier
+75,000-, 50,000- and 40,000-digit results are preserved in `75000/`, `50000/`
+and `40000/`. This extends a published computation; no record or priority is
+claimed.
 
 An exhaustive scan of decimal prefixes $N_n=\lfloor 10^n\lambda\rfloor$ for
 $n\le 100\,000$ (certified 100k digit string) reproduces the six
