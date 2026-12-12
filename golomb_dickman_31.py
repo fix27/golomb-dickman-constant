@@ -96,20 +96,29 @@ proof structure and every mathematical input are unchanged.
      every precision (measured 2^-399999 at prec 400000).  The classical
      series_S remains in the file as the reference used by the audit
      (crosscheck check 2b compares the two routes node by node).
-  2. Measured on D=105000 nodes (same plan, same precision): 2.0-2.7x
-     faster than series_S, all node radii below 2^-Ebits and every
-     interval overlapping the series ball.  Because interval rounding
-     changes, every checkpoint and certificate must be computed from
-     scratch; program_version = 31 is part of the checkpoint identity, so
-     v30 checkpoints are refused rather than mixed.
+  2. Measured: 2.0-2.7x per series node at D=105000 (u = 1 .. 20000),
+     1.9x at 45000, every radius below 2^-Ebits and every interval
+     overlapping the series ball (including the left tail, u down to
+     0.024).  End to end, certify --digits 10000 drops from 634 s (v30)
+     to 380 s (v31) on the same 8-core machine, and the certificate is
+     identical to the last digit.  Because interval rounding changes,
+     every checkpoint and certificate must be computed from scratch;
+     program_version = 31 is part of the checkpoint identity, so v30
+     checkpoints are refused rather than mixed.
   3. The common-denominator regrouping of the block sum tried earlier is
      NOT kept: at production precision u is a full-precision ball, and
      scaling a P-bit mantissa by the ~2000-bit lcm-cleared integers costs
      more than the divisions it replaces (22.3 s vs 19.4 s at u=20000).
      It is only faster for short exact x, which never occurs in a run.
-  4. cf_min_u: see the measured crossover in _heuristic_cf_min_u(); with the
-     faster series the cf/series break-even moves up, so the routing factor
-     is larger than v30's 0.20.
+  4. cf_min_u follows the new break-even: max(3000, 0.27*L) instead of
+     v30's 0.20*L.  With the e1 engine, at D=105000 the series needs
+     20.9 s against cf 37.5 s at u=60000, the two tie at 65000
+     (21.8 / 22.3), cf leads at 70000 (17.4 / 22.4) and by 24x at
+     100000; D=75000 gives the same factor.  Routing only — both branches
+     are rigorous — but the fingerprint changes, so a fresh --ckpt is
+     required.  autotune_cf_min_u now scans candidates upwards, because
+     the old descending scan returns None as soon as the series is faster
+     at the first candidate.
 
 Version note (v30).  Runtime optimisation only; no change to the proof.
 
@@ -1103,24 +1112,41 @@ def _heuristic_cf_min_u(D, G=30):
     """Pre-measured heuristic threshold for cf_min_u.
 
     The crossover where CF becomes cheaper than the series is at about
-    0.22 * L in the cost model, where
+    K * L in the cost model, where
         L = log(2M) + (D + G + 6) * log(10) ~= 832 + (D + 36) * 2.3026
     (cost model calibrated against the v28-header timings exp~57 ms,
     mult~1.5 ms, div_500bit~0.09 ms, cross-checked with the mpmath
     S-fraction step counts).
 
-    The previous fixed values 3000 / 8000 / 13000 were based on the
-    older v22 CF code, which was dominated by a different per-step cost.
-    At D=75000 they make CF carry ~22000 nodes where the series is
-    ~2x faster per node; at D=105000 the waste is ~3.5x.
+    K depends on the per-node cost of the series engine.  v30 measured
+    K ~= 0.22 for the rectangular-splitting series and shipped 0.20, just
+    below the crossing, so that the narrow band [0.20*L, 0.22*L] still
+    takes CF although the series is marginally cheaper there.  The
+    previous fixed values 3000 / 8000 / 13000 came from the older v22 CF
+    code, whose per-step cost was dominated by other terms.
 
-    The factor 0.20 is deliberately just below the empirical 0.22
-    crossover: CF is enabled slightly earlier than the cost-model optimum,
-    so the narrow [0.20*L, 0.22*L] band takes CF even though the series is
-    marginally cheaper there.  That costs a few percent inside the band
-    and keeps the routing a little closer to the CF-heavy v29 behaviour;
-    below 0.20*L the series remains the default.  The 3000 floor preserves
-    the smallest-D behaviour.
+    v31 replaces the series by the closed form S = u - gamma - ln u - E1(u)
+    (2.0-2.7x faster per node), which moves the crossing up.  Measured with
+    the e1 engine, D=105000, one node per value (all radii below 2^-Ebits):
+
+        u        series   cf        winner
+        60000    20.9 s   37.5 s    series 1.8x
+        65000    21.8 s   22.3 s    tie
+        70000    22.4 s   17.4 s    cf 1.3x
+        80000    25.2 s    8.4 s    cf 3.0x
+        100000   29.4 s    1.2 s    cf 24x
+
+    i.e. K ~= 0.27-0.29 at D=105000.  The second plan, D=75000, gives
+    series 10.6 s vs cf 11.2 s at u=45000 and cf 2.6x faster at u=55000,
+    so its crossing is just above 45000 — the same K (0.26-0.27).  One
+    factor therefore serves both plans.
+
+    The shipped factor is 0.27: at D=105000 that is 65525, right at the
+    measured tie, i.e. CF starts where it is already competitive and wins
+    by a wide margin above ~0.30*L.  As in v30 it is placed just below
+    the centre of the measured band, so the routing stays slightly
+    CF-favouring; below 0.27*L the series remains the default.  The 3000
+    floor preserves the smallest-D behaviour.
 
     This change is NUMERICAL, not mathematical.  Both branches return
     rigorous interval enclosures; the certificate remains valid whatever
@@ -1130,7 +1156,7 @@ def _heuristic_cf_min_u(D, G=30):
     CheckpointSchemaError.  Run from a fresh --ckpt.
     """
     L = _LOG_2M_APPROX + (D + G + 6) * LN10
-    return max(3000.0, 0.20 * L)
+    return max(3000.0, 0.27 * L)
 
 
 # ============================================================================
