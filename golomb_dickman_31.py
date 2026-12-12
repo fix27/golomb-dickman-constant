@@ -1599,8 +1599,11 @@ def autotune_cf_min_u(pl, log=print):
     u_max_plan = (pl["N"] + 8) * 10.0
     hard_ceiling = min(u_max_plan / 2.0, 0.30 * L_eps)
 
-    all_candidates = (20000, 30000, 40000, 50000, 60000, 80000,
-                      100000, 120000, 150000, 200000)
+    # 65000/70000 bracket the measured e1 series/cf break-even (~65500 at
+    # D=105000, ~46000 at D=75000); without them the 0.30*L_eps ceiling
+    # below can cut the ascending scan short of the crossing.
+    all_candidates = (20000, 30000, 40000, 50000, 60000, 65000, 70000,
+                      80000, 100000, 120000, 150000, 200000)
     candidates = [uu for uu in all_candidates if uu <= hard_ceiling]
 
     if not candidates:
