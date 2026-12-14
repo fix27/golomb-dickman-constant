@@ -888,7 +888,15 @@ _EGC = {"bits": 0, "val": None}
 # pl["series_engine"], which bench_rsm uses to time the classical engine.
 # This is a numerical/runtime choice: both routes enclose the same exact value.
 SERIES_ENGINE = "e1"
+# For very small u the power series S(u)=sum (-u)^k/(k*k!) converges in a few
+# terms and is cheaper than arb.ei + log + Euler-gamma.  The whole left side
+# of the plan (t < 0) has u < 1/e ~ 0.368, so this threshold covers it.
+SMALL_U_SERIES = 1.0
+# Recompute em = exp(-h*k) exactly every RECOMP_EM sequential nodes; between
+# refreshes use the rigorous Arb recurrence em_k = em_{k-1} * exp(-h).
+RECOMP_EM = 64
 _EULER_C = {"bits": 0, "val": None}
+_EM_CACHE = {"k": None, "em": None, "h": None, "R": None, "Rbits": 0}
 
 # Fraction of the largest admissible trapezoid step that make_plan() uses
 # (v32).  v31 and earlier used 0.97, i.e. 3 % more nodes than necessary.  The
@@ -1432,9 +1440,40 @@ def _mk_u(k, pl):
     if hA is None:
         hA = arb(pl["h"])
         pl["_hA"] = hA
-    t = hA * k
-    em = (-t).exp()
-    return em, (t - em).exp()
+    em_bits = int(pl.get("Eb_target", pl["Ebits"])) + 256
+    c = _EM_CACHE
+    h = pl["h"]
+    if c["h"] != h or c["Rbits"] < em_bits or c["R"] is None:
+        with _prec(ctx.prec):
+            ctx.prec = em_bits
+            c["R"] = (-hA).exp()
+            c["h"] = h
+            c["Rbits"] = em_bits
+            c["k"] = None
+            c["em"] = None
+            c["steps"] = 0
+    steps = c.get("steps", 0)
+    if c["k"] is not None and k == c["k"]:
+        em = c["em"]
+    elif (c["k"] is not None and k == c["k"] + 1 and steps < RECOMP_EM):
+        with _prec(ctx.prec):
+            ctx.prec = em_bits
+            em = c["em"] * c["R"]
+            c["k"] = k
+            c["em"] = em
+            c["steps"] = steps + 1
+    else:
+        with _prec(ctx.prec):
+            ctx.prec = em_bits
+            t = hA * k
+            em = (-t).exp()
+            c["k"] = k
+            c["em"] = em
+            c["steps"] = 0
+    with _prec(ctx.prec):
+        ctx.prec = max(ctx.prec, em_bits)
+        t = hA * k
+        return em, (t - em).exp()
 
 
 def _euler_ball(bits):
@@ -1855,7 +1894,11 @@ def _eval_e1(k, pl, P, thr_bits, uf, xf):
 
 
 def _eval_series(k, pl, P, thr_bits, uf, xf):
-    if pl.get("series_engine", SERIES_ENGINE) == "e1" and uf > 0:
+    # For very small u the power series S(u)=sum (-u)^k/(k*k!) converges in a few
+    # terms and is cheaper than arb.ei + log + Euler-gamma.  The whole left side
+    # (t < 0) has u < 1/e ~ 0.368, so this covers it and avoids the ei/log path.
+    use_small_u_series = (uf <= SMALL_U_SERIES and uf >= 0)
+    if pl.get("series_engine", SERIES_ENGINE) == "e1" and uf > 0 and not use_small_u_series:
         return _eval_e1(k, pl, P, thr_bits, uf, xf)
     with _prec(ctx.prec):
         Pv = P + (int(uf / LN2) + 16 if uf > 1 else 0)
@@ -2100,6 +2143,11 @@ def run_chunk(lo, hi, pl, ebits=None):
     if ebits is not None and int(ebits) != int(pl["Ebits"]):
         pl = dict(pl)
         pl["Eb_target"] = int(ebits)
+    # Reset per-chunk em cache so chunks are order-independent and each starts
+    # from an exact exp(-h*lo) rather than a long product chain.
+    _EM_CACHE["k"] = None
+    _EM_CACHE["em"] = None
+    _EM_CACHE["steps"] = 0
     se, so = arb(0), arb(0)
     for k in range(lo, hi):
         g = node_ball(k, pl)
@@ -2783,7 +2831,10 @@ def autotune_bb(pl, log=print, amortise=100):
     """
     L_eps = pl["Ebits"] * LN2
     ceiling = min((pl["N"] + 8) * 10.0 / 2.0, 0.30 * L_eps)
-    cands = [uu for uu in (300, 1000, 3000, 10000, 30000, 60000) if uu <= ceiling]
+    # Include small-u probes: bit-burst can beat arb.ei earlier than 300 on
+    # some machines, while u <= SMALL_U_SERIES uses the plain series anyway.
+    cands = [uu for uu in (10, 30, 50, 100, 200, 300, 1000, 3000, 10000, 30000, 60000)
+             if uu <= ceiling]
     if not cands:
         log("  bit-burst: plan too small (no candidate u <= %.0f); off" % ceiling)
         return math.inf
@@ -2916,7 +2967,7 @@ def run_certificate(D, G=30, jobs=0, chunk=0, ckpt=None, out=None,
                 # bit-burst costs about the same for every u, so CF only wins
                 # once its own cost has dropped below that: measured at
                 # D = 105000, cf 1.2 s at u = 100000 = 0.41 L, 8.4 s at 0.33 L.
-                cf_min_u = max(cf_min_u, 0.40 * pl["Ebits"] * LN2)
+                cf_min_u = max(cf_min_u, 0.45 * pl["Ebits"] * LN2)
             print("  using heuristic cf_min_u = %.0f "
                   "(pass --cf-min-u for a measured value, or --autotune to benchmark)"
                   % cf_min_u)
@@ -3063,7 +3114,7 @@ def replay_certificate(cert_path, jobs=0, chunk=200, G=30,
     if cf_min_u is None:
         cf_min_u = _heuristic_cf_min_u(D, G)
         if bb_min_u < math.inf:
-            cf_min_u = max(cf_min_u, 0.40 * pl["Ebits"] * LN2)
+            cf_min_u = max(cf_min_u, 0.45 * pl["Ebits"] * LN2)
     pl["cf_min_u"] = float(cf_min_u)
     log("  replay engines: bb_min_u=%s cf_min_u=%s"
         % ("off" if bb_min_u == math.inf else "%.0f" % bb_min_u, "%.0f" % cf_min_u))
