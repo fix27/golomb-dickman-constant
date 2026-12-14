@@ -79,12 +79,14 @@ the validity and provenance of the node enclosures and checkpoint sums.
 The paper also studies the digit string and its prime prefixes. It
 reports digit frequencies, non-overlapping $n$-gram goodness-of-fit tests,
 overlapping $n$-gram coverage, runs, the Earls sequence, pan-digital
-windows, and block-to-block homogeneity. An exhaustive scan of all
-prefix lengths $n\le 100\,000$ reproduces the six OEIS/MathWorld prime
-prefix lengths and finds one additional probable-prime length,
-$n=91\,528$; no ECPP/APR-CL proof is supplied for this $91\,528$-digit
-value. The digit statistics are descriptive checks and do not prove that
-the decimal expansion is normal or random.
+windows, and block-to-block homogeneity. It reproduces MathWorld's
+digit-count table for the first $10$, $100$, $1\,000$ and $10\,000$
+places exactly and adds the $10^5$ column that the page does not print.
+An exhaustive scan of all prefix lengths $n\le 100\,000$ reproduces the
+six OEIS/MathWorld prime prefix lengths and finds one additional
+probable-prime length, $n=91\,528$; no ECPP/APR-CL proof is supplied for
+this $91\,528$-digit value. The digit statistics are descriptive checks
+and do not prove that the decimal expansion is normal or random.
 \end{abstract}
 
 \tableofcontents
@@ -755,6 +757,11 @@ These figures show no detectable single-digit frequency imbalance in
 this sample. A large $p$-value is not the probability that the digits
 are random and is not evidence of normality by itself.
 
+The same computation at the prefixes $10$, $100$, $10^3$ and $10^4$
+reproduces the four columns printed by MathWorld, and the $10^5$ column
+is added in Section~\ref{sec:comparison}
+(Table~\ref{tab:freq-prefixes}).
+
 \subsection{Two- and three-gram frequency tests}
 
 For frequency tests, overlapping windows must not be treated as
@@ -1000,6 +1007,7 @@ These are deterministic properties of this finite string, not evidence
 for or against normality.
 
 \section{Comparison with published digit records}
+\label{sec:comparison}
 
 The first four Earls-sequence positions agree with OEIS A225242. The
 OEIS entry records only those four values and the bound
@@ -1017,16 +1025,53 @@ page states that the normality of the constant in base ten is unknown and
 lists the same first four Earls values \cite{mathworldDigits}. The
 $100\,000$-digit file studied here is not mentioned on that page.
 
-The first $10\,000$ digits in the supplied file have digit counts
-\[
-  (987,999,996,989,1021,983,1042,995,993,995),
-\]
-the counts of digits $0,\ldots,9$. The values for digits $0$ and $1$
-agree with the first-$10^4$ counts displayed by MathWorld
-\cite{mathworldDigits}. The absence of the two ten-digit strings
-\texttt{0123456789} and \texttt{9876543210} through $100\,000$ places
-extends the range of the corresponding $15\,000$-digit observation
-reported there.
+MathWorld prints digit counts for the first $10$, $100$, $1\,000$ and
+$10\,000$ places after the decimal point \cite{mathworldDigits}.
+Table~\ref{tab:freq-prefixes} recomputes those four columns from the
+supplied string and appends the next column, $10^5$, which the page does
+not print. All forty entries of the four published columns agree exactly;
+the added column sums to $100\,000$.
+
+\begin{table}[ht]
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$d$ & $10^1$ & $10^2$ & $10^3$ & $10^4$ & $10^5$\\
+\midrule
+0 & 0 & 9 & 89 & 987 & 9\,972\\
+1 & 0 & 7 & 108 & 999 & 9\,942\\
+2 & 2 & 12 & 93 & 996 & 9\,976\\
+3 & 1 & 10 & 94 & 989 & 10\,029\\
+4 & 1 & 9 & 100 & 1\,021 & 9\,994\\
+5 & 1 & 12 & 98 & 983 & 10\,006\\
+6 & 1 & 10 & 104 & 1\,042 & 9\,911\\
+7 & 0 & 5 & 96 & 995 & 10\,133\\
+8 & 2 & 14 & 109 & 993 & 10\,008\\
+9 & 2 & 12 & 109 & 995 & 10\,029\\
+\midrule
+sum & 10 & 100 & 1\,000 & 10\,000 & 100\,000\\
+\bottomrule
+\end{tabular}
+\caption{Counts of each decimal digit $d$ in the first $10^n$ places.
+The columns $n=1,\ldots,4$ reproduce the table displayed by MathWorld
+\cite{mathworldDigits}; the $n=5$ column is computed from the certified
+$100\,000$-digit string and is not on that page. The last row gives the
+number of digits counted.}
+\label{tab:freq-prefixes}
+\end{table}
+
+Table~\ref{tab:freq} repeats the $10^5$ column with the deviation from
+the uniform expectation. Its largest deviations are $+133$ for the digit
+$7$ and $-89$ for the digit $6$, and Pearson's statistic is
+$\chi^2=3.2152$ on $9$ degrees of freedom ($p=0.9551$). The $10^4$
+prefix gives $\chi^2=2.9000$ ($p=0.9681$). These finite-prefix counts
+are consistent with a uniform model, but they do not establish
+normality, which remains unknown \cite{mathworldDigits}. The absence of
+the two ten-digit strings \texttt{0123456789} and \texttt{9876543210}
+through $100\,000$ places extends the range of the corresponding
+$15\,000$-digit observation reported there.
 
 The first positions of $0,1,\ldots,9$ in the digit string are
 \[
