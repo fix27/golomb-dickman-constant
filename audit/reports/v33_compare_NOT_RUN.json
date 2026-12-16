@@ -1,0 +1,40 @@
+{
+  "blocker": "real python-flint/Arb unavailable: ImportError: DLL load failed while importing pyflint: Политика управления приложениями заблокировала этот файл.",
+  "created_utc": "2026-12-16T14:47:10Z",
+  "flint": {
+    "available": false,
+    "error": "ImportError: DLL load failed while importing pyflint: Политика управления приложениями заблокировала этот файл.",
+    "version": null
+  },
+  "hardware": {
+    "cpu_count": 12,
+    "machine": "AMD64",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+    "python": "3.12.10"
+  },
+  "levels": {},
+  "modes": {
+    "full": true,
+    "nodes": true
+  },
+  "pickle_loading": "compare_v32_v33.py never reads checkpoint pickles; strict certify runs start from fresh directories and any checkpoint reader in the programs uses a restricted unpickler",
+  "proof_bearing": false,
+  "schema": 1,
+  "sources": {
+    "v32": {
+      "file": "C:\\Users\\Костя\\Documents\\GitHub\\golomb_dickman_30000\\golomb_dickman_32.py",
+      "sha256": "1bad8d4870bffd6caf29df62b20bdeb571aedc8646cd8ed51f1b80b5214865b3",
+      "status": "computed, UNVERIFIED (no trusted reference)",
+      "trusted": null
+    },
+    "v33": {
+      "file": "C:\\Users\\Костя\\Documents\\GitHub\\golomb_dickman_30000\\golomb_dickman_33.py",
+      "sha256": "2a7ecc648120b47315cbe8189cdc7dbe6228764fd3e152125ad011accb9be0a8",
+      "status": "computed, UNVERIFIED (no trusted reference)",
+      "trusted": null
+    }
+  },
+  "status": "NOT_RUN",
+  "tool": "audit/compare_v32_v33.py"
+}

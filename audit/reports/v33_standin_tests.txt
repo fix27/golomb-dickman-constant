@@ -1,0 +1,37 @@
+NOTE: tests/test_v33_changes.py injects tests/_flint_standin.py when real python-flint cannot import.
+This mpmath interval stand-in is NOT Arb and these results are NOT proof-bearing.
+command: python -m unittest tests.test_v33_changes -v
+returncode=0
+test_cf_f_hull_block_sizes_and_validation (tests.test_v33_changes.ArithmeticEquivalenceTests.test_cf_f_hull_block_sizes_and_validation) ... ok
+test_eval_asym_matches_v32_and_contains_mpmath (tests.test_v33_changes.ArithmeticEquivalenceTests.test_eval_asym_matches_v32_and_contains_mpmath) ... ok
+test_eval_cf_reads_cf_block_from_plan (tests.test_v33_changes.ArithmeticEquivalenceTests.test_eval_cf_reads_cf_block_from_plan) ... ok
+test_mk_u_matches_v32_and_contains_exact_values (tests.test_v33_changes.ArithmeticEquivalenceTests.test_mk_u_matches_v32_and_contains_exact_values) ... ok
+test_choose_and_bound_accepts_only_certified_bound (tests.test_v33_changes.BitBurstHardeningTests.test_choose_and_bound_accepts_only_certified_bound) ... ok
+test_choose_and_bound_falls_back_from_invalid_bound_ii (tests.test_v33_changes.BitBurstHardeningTests.test_choose_and_bound_falls_back_from_invalid_bound_ii) ... ok
+test_choose_and_bound_raises_when_no_bound_can_be_certified (tests.test_v33_changes.BitBurstHardeningTests.test_choose_and_bound_raises_when_no_bound_can_be_certified) ... ok
+test_e1_bitburst_guards_and_grid (tests.test_v33_changes.BitBurstHardeningTests.test_e1_bitburst_guards_and_grid) ... ok
+test_tail_bounds_cover_true_truncation_error (tests.test_v33_changes.BitBurstHardeningTests.test_tail_bounds_cover_true_truncation_error) ... ok
+test_tail_radius_conditions_and_formulae (tests.test_v33_changes.BitBurstHardeningTests.test_tail_radius_conditions_and_formulae) ... ok
+test_anchor_lru_single_eviction_and_precision_refresh (tests.test_v33_changes.CacheTests.test_anchor_lru_single_eviction_and_precision_refresh) ... ok
+test_bb_p2_lru_is_bounded (tests.test_v33_changes.CacheTests.test_bb_p2_lru_is_bounded) ... ok
+test_clear_caches_accounting (tests.test_v33_changes.CacheTests.test_clear_caches_accounting) ... ok
+test_pow2_lru_capacity_hits_and_evictions (tests.test_v33_changes.CacheTests.test_pow2_lru_capacity_hits_and_evictions) ... ok
+test_canonical_text_check_and_parse_bb (tests.test_v33_changes.CompareScriptTests.test_canonical_text_check_and_parse_bb) ... ok
+test_cert_cli_command_flag_wiring (tests.test_v33_changes.CompareScriptTests.test_cert_cli_command_flag_wiring) ... ok
+test_hash_status_computed_vs_trusted_match_or_mismatch (tests.test_v33_changes.CompareScriptTests.test_hash_status_computed_vs_trusted_match_or_mismatch) ... ok
+test_layout_plans_identical_and_cf_block_restricted (tests.test_v33_changes.CompareScriptTests.test_layout_plans_identical_and_cf_block_restricted) ... ok
+test_pick_nodes_covers_branches_and_respects_count (tests.test_v33_changes.CompareScriptTests.test_pick_nodes_covers_branches_and_respects_count) ... ok
+test_real_flint_guard_refuses_loaded_standin (tests.test_v33_changes.CompareScriptTests.test_real_flint_guard_refuses_loaded_standin) ... ok
+test_checkpoint_identity_includes_version_and_cf_block (tests.test_v33_changes.V33FingerprintTests.test_checkpoint_identity_includes_version_and_cf_block) ... ok
+test_load_checkpoint_meta_refuses_v32_directory (tests.test_v33_changes.V33FingerprintTests.test_load_checkpoint_meta_refuses_v32_directory) ... ok
+test_tuning_roundtrip_and_separation (tests.test_v33_changes.V33FingerprintTests.test_tuning_roundtrip_and_separation) ... ok
+test_version_source_hash_and_canonical_text (tests.test_v33_changes.V33FingerprintTests.test_version_source_hash_and_canonical_text) ... ok
+
+----------------------------------------------------------------------
+Ran 24 tests in 0.851s
+
+OK
+BLOCKED: real python-flint/Arb is unavailable: ImportError: DLL load failed while importing pyflint: Политика управления приложениями заблокировала этот файл.
+status: NOT_RUN (no v32/v33 Arb comparison was performed)
+wrote C:\Users\685F~1\AppData\Local\Temp\tmpd_btcp58\blocked.json
+  ignoring stored tuning C:\Users\685F~1\AppData\Local\Temp\tmpmlh0c0v7\tuning_v33.json (different plan or source)
