@@ -1,0 +1,1 @@
+python golomb_dickman_32.py certify --digits 150000 --guard 30 --bb-min-u 300 --cf-min-u 138500 --precision-ladder --rs-m 64 --chunk 100
