@@ -12,7 +12,7 @@ authors:
     alias: fix27
 version: "150000"
 doi: "10.5281/zenodo.00000000"
-date-released: 2026-12-17
+date-released: 2026-12-18
 license: MIT
 repository-code: "https://github.com/fix27/golomb-dickman-constant"
 url: "https://github.com/fix27/golomb-dickman-constant/tree/main/150000"
