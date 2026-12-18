@@ -1,0 +1,36 @@
+{
+  "digits": 150000,
+  "scale_bits": 498486,
+  "chunks": 9818,
+  "nodes": 981725,
+  "index_range": [
+    -477148,
+    504576
+  ],
+  "index_range_half_open": [
+    -477148,
+    504577
+  ],
+  "gaps": 0,
+  "step": {
+    "numerator": 27789185,
+    "denominator": 1099511627776,
+    "source": "meta_v13.json (planned h)"
+  },
+  "B": 1,
+  "C": 26015314799552944,
+  "chunk_width": "1.441 x 10^-150029",
+  "certificate_width": "1.441 x 10^-150029",
+  "plan": {
+    "meta_pkl": false,
+    "meta_v12": false,
+    "meta_v13": true,
+    "meta_file": "meta_v13.json",
+    "h_checked": true,
+    "h": "2.527411652408773e-05",
+    "K_L": 477148,
+    "K_R": 504576
+  },
+  "meta_present": true,
+  "verdict": "PASS"
+}

@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: >-
   If you use these data, code or the certified digits, please cite this
   repository and its archived Zenodo release.
-title: "Golomb-Dickman constant: 75,000 certified decimal digits"
+title: "Golomb-Dickman constant: 150,000 certified decimal digits"
 type: software
 authors:
   - family-names: Pozdnyakov
@@ -10,12 +10,12 @@ authors:
     affiliation: "Surgut, Khanty-Mansi Autonomous Okrug - Yugra, Russia"
     email: fix@inbox.ru
     alias: fix27
-version: "75000"
-doi: "10.5281/zenodo.24567561"
-date-released: 2026-11-26
+version: "150000"
+doi: "10.5281/zenodo.00000000"
+date-released: 2026-12-17
 license: MIT
 repository-code: "https://github.com/fix27/golomb-dickman-constant"
-url: "https://github.com/fix27/golomb-dickman-constant/tree/main/75000"
+url: "https://github.com/fix27/golomb-dickman-constant/tree/main/150000"
 keywords:
   - Golomb-Dickman constant
   - interval arithmetic
@@ -23,21 +23,43 @@ keywords:
   - certified computation
   - trapezoidal rule
   - Stieltjes continued fraction
+  - checkpoint archive
   - OEIS A084945
   - OEIS A225242
 abstract: >-
-  Rigorous interval-arithmetic certificate for the first 75,000 decimal
+  Rigorous interval-arithmetic certificate for the first 150,000 decimal
   digits of the Golomb-Dickman constant
   lambda = integral_0^infinity exp(-u - E_1(u)) du. The certificate gives
-  integers Lambda_- < Lambda_+ and a scale S = 249341 such that lambda lies
+  integers Lambda_- < Lambda_+ and a scale S = 498486 such that lambda lies
   in [Lambda_-/2^S, Lambda_+/2^S] and
-  floor(10^75000 Lambda_-/2^S) = floor(10^75000 Lambda_+/2^S); the digits
+  floor(10^150000 Lambda_-/2^S) = floor(10^150000 Lambda_+/2^S); the digits
   are therefore proved by truncation. The interval width is
-  5.8205594787 x 10^-75043, leaving about 42.235 guard digits. The package
-  also contains the producing code and 4,767 checkpoints. A full Arb
-  re-audit of all 476,648 nodes was not run; 2,000 nodes were checked.
-  Earlier 50,000- and 40,000-digit certificates are kept in the repository.
+  1.441755061... x 10^-150029, leaving about 28.84 guard digits. The package
+  also contains the producing v32 code, the 9,818-chunk / 981,725-node
+  checkpoint archive (Zenodo DOI 10.5281/zenodo.00000000, SHA-256
+  6455e6b9bef0aa5880e8f4ee0141305f8f8dc4ee3cc00206eafb994c70ae2948), and
+  exact-integer checkers. A full Arb re-audit of all 981,725 nodes was not
+  run; the overall verification status is INCOMPLETE. Earlier 100,000-,
+  75,000- and 50,000-digit certificates are kept in the repository.
 references:
+  - type: software
+    title: "Golomb-Dickman constant: 100,000 certified decimal digits"
+    authors:
+      - family-names: Pozdnyakov
+        given-names: Konstantin Nikolaevich
+    repository-code: "https://github.com/fix27/golomb-dickman-constant"
+    version: "100000"
+    date-released: 2026-11-29
+    doi: "10.5281/zenodo.24658344"
+  - type: software
+    title: "Golomb-Dickman constant: 75,000 certified decimal digits"
+    authors:
+      - family-names: Pozdnyakov
+        given-names: Konstantin Nikolaevich
+    repository-code: "https://github.com/fix27/golomb-dickman-constant"
+    version: "75000"
+    date-released: 2026-11-26
+    doi: "10.5281/zenodo.24567561"
   - type: software
     title: "Golomb-Dickman constant: 50,000 certified decimal digits"
     authors:
@@ -52,7 +74,7 @@ references:
       - family-names: Weisstein
         given-names: Eric W.
     url: "https://mathworld.wolfram.com/Golomb-DickmanConstantDigits.html"
-    date-accessed: 2026-11-26
+    date-accessed: 2026-12-17
     notes: >-
       Listed in MathWorld's whatsnew under 2026-11-14 (site date); the cited
       GitHub commit is dated 2026-11-15 (+04:00). Cites the 40,000-digit

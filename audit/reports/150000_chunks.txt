@@ -1,0 +1,16 @@
+Checkpoint audit for 150000 digits
+chunks: 9818
+nodes: 981725
+index range: -477148 .. 504576 (half-open -477148 .. 504577)
+gaps/overlaps: 0
+step: 27789185 / 1099511627776 (from meta_v13.json (planned h))
+B: 1
+C: 26015314799552944
+chunk-sum width: 1.441 x 10^-150029
+certificate width: 1.441 x 10^-150029
+meta.pkl present: False
+meta_v12.json present: False
+meta_v13.json present: True
+plan file: meta_v13.json
+plan step confirmed: True
+verdict: PASS

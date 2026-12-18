@@ -1,0 +1,15 @@
+# SHA-256 checksums for the 150,000-digit result and its checkpoint archive.
+# Canonical form: ASCII/UTF-8 text, LF line endings, no BOM (see ../.gitattributes).
+# These hashes are a reference, not a proof: verify them against an independent copy.
+# Verify from this directory after unpacking the checkpoint:
+#   cd 150000 && sha256sum -c SHA256SUMS.txt
+# The last line is the Zenodo archive gd_rigorous_ckpt_150000.tar.gz (stored
+# outside the repository); the two gd_rigorous_ckpt_150000/ JSON files are
+# inside that archive.
+e33af2903fbf84933cd8362745f724a71e11536c1161c7853526e1095d13cbe9  golomb_dickman_150000_certified.txt
+57dc329bc54b22a9597933c65d8bb12fd499126f6d36e889d53de873285b0279  golomb_dickman_150000_certified.txt.tuning.json
+1bad8d4870bffd6caf29df62b20bdeb571aedc8646cd8ed51f1b80b5214865b3  golomb_dickman_32.py
+ff8cc04305ece179db24c580ed6822835a63f035121d1f87bb10d70e4ae1b35c  run_gd.bat
+0898b1790456a0a7fa9aec2d6140c5f323e247e1405c30558ef57864e65c6128  gd_rigorous_ckpt_150000/meta_v13.json
+a2c750936926a3f1871872b2696e55291ccae04614ce576bb12f2e5cb1f7cfcb  gd_rigorous_ckpt_150000/tuning_v32.json
+6455e6b9bef0aa5880e8f4ee0141305f8f8dc4ee3cc00206eafb994c70ae2948  gd_rigorous_ckpt_150000.tar.gz

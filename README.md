@@ -1,5 +1,7 @@
 # Постоянная Голомба–Дикмана: сертифицированные знаки
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.00000000.svg)](https://doi.org/10.5281/zenodo.00000000)
+
 Постоянная Голомба–Дикмана $\lambda$ возникает в теории случайных
 перестановок и в теории чисел. Если $a_n$ — средняя длина наибольшего цикла
 перестановки множества из $n$ элементов, то $\lambda=\lim_{n\to\infty}a_n/n$;
@@ -26,33 +28,44 @@ $$
 Здесь $\mathrm{li}$ — интегральный логарифм,
 $E_1(t)=\int_t^\infty e^{-s}/s\,ds$ — экспоненциальный интеграл, $\rho$ —
 функция Дикмана. Расчёт использует второе представление после подстановки
-Такахаси–Мори; подробности метода — в [`75000/README.md`](75000/README.md) и
-[`audit/08-100000.md`](audit/08-100000.md).
+Такахаси–Мори; подробности метода — в [`paper/main-150000.tex`](paper/main-150000.tex)
+и [`audit/11-150000.md`](audit/11-150000.md).
 
-## Текущий результат: 100 000 знаков
+## Текущий результат: 150 000 знаков
 
-GitHub pre-release [`v100000`](https://github.com/fix27/golomb-dickman-constant/releases/tag/v100000)
-(Zenodo DOI [10.5281/zenodo.24658344](https://doi.org/10.5281/zenodo.24658344)).
-Первые **100 000** десятичных знаков получены как доказанное усечение,
+Тег [`v150000`](https://github.com/fix27/golomb-dickman-constant/releases/tag/v150000);
+DOI архива чекпоинтов и релиза —
+[10.5281/zenodo.00000000](https://doi.org/10.5281/zenodo.00000000).
+Первые **150 000** десятичных знаков получены как доказанное усечение,
 а не приближённое вычисление.
 
 | Артефакт | Файл |
 |---|---|
-| Сертификат | [`100000/golomb_dickman_100000_certified.txt`](100000/golomb_dickman_100000_certified.txt) |
-| Цифры, одной строкой | [`golomb_dickman_100000_digits.txt`](golomb_dickman_100000_digits.txt) |
-| b-file для OEIS (100 000 термов, **не отправлен**) | [`submission/b084945.txt`](submission/b084945.txt) |
-| Программа и чекпоинты | [`100000/`](100000/), [`golomb_dickman_27.py`](golomb_dickman_27.py) |
+| Сертификат | [`150000/golomb_dickman_150000_certified.txt`](150000/golomb_dickman_150000_certified.txt) |
+| Цифры, одной строкой | строка 4 сертификата (после `0.`) |
+| Чекпоинты (9 818 чанков) | архив на Zenodo, см. ниже |
+| Программа и команда запуска | [`150000/golomb_dickman_32.py`](150000/golomb_dickman_32.py), [`150000/run_gd.bat`](150000/run_gd.bat) |
+| Манифест и контрольные суммы | [`150000/checkpoint_manifest.json`](150000/checkpoint_manifest.json), [`150000/SHA256SUMS.txt`](150000/SHA256SUMS.txt) |
+| Препринт и PDF | [`paper/main-150000.tex`](paper/main-150000.tex), [`result_gd_150000.pdf`](result_gd_150000.pdf) |
+
+Сертификат на 150 000 знаков получен программой
+[`150000/golomb_dickman_32.py`](150000/golomb_dickman_32.py) (v32) напрямую,
+без wrapper-обёртки. Метаданные `meta_v13.json` записывают
+`source_sha256 = 1bad8d48…`, что совпадает с SHA-256 этого файла.
+Первые 100 000 знаков байт-в-байт совпадают с доверенным сертификатом
+[`100000/`](100000/) (SHA-256 цифр с LF: `3b208a11…`), первые 75 000 —
+с доверенным файлом 75k (`0c5f2b21…`).
 
 ## Интервальная сертификация
 
 Сертификат содержит целые $\Lambda_-<\Lambda_+$ и масштаб $S$, для которых
 выполняется $\Lambda_-/2^S<\Lambda_+/2^S$ и обе границы
-$10^{100000}\Lambda_\pm/2^S$ дают одну и ту же десятичную ячейку:
+$10^{150000}\Lambda_\pm/2^S$ дают одну и ту же десятичную ячейку:
 
 $$
-\left\lfloor\frac{10^{100000}\Lambda_-}{2^S}\right\rfloor
-=\left\lfloor\frac{10^{100000}\Lambda_+}{2^S}\right\rfloor
-=\lfloor 10^{100000}\lambda\rfloor .
+\left\lfloor\frac{10^{150000}\Lambda_-}{2^S}\right\rfloor
+=\left\lfloor\frac{10^{150000}\Lambda_+}{2^S}\right\rfloor
+=\lfloor 10^{150000}\lambda\rfloor .
 $$
 
 То есть весь интервал $[\Lambda_-/2^S,\Lambda_+/2^S]$ попадает в одну
@@ -60,16 +73,61 @@ $$
 
 | Параметр сертификата | Значение |
 |---|---|
-| $D$ (сертифицированных знаков) | 100 000 |
-| $S$ | 332 390 |
-| $h$ (шаг сетки) | $40\,583\,008/2^{40}$ |
+| $D$ (сертифицированных знаков) | 150 000 |
+| $S$ | 498 486 |
+| $h$ (шаг сетки) | $27\,789\,185/2^{40}$ |
 | $B$ | 1 |
-| $C=T_R+T_L+B$ | 2 761 084 895 641 957 |
-| Ширина интервала | $\approx 9.5\times10^{-100044}$ (≈43 запасных знака) |
+| $C=T_R+T_L+B$ | 26 015 314 799 552 944 |
+| Ширина интервала | $\approx 1.441\times10^{-150029}$ (≈28.84 запасных знака) |
 
 Полная таблица ($G$, $K_L,K_R$, показатели радиусов, $T_R,T_L$), хеши и
-оговорки — в [`audit/08-100000.md`](audit/08-100000.md); протокол запуска — там
-же.
+оговорки — в [`audit/11-150000.md`](audit/11-150000.md); протокол запуска —
+там же. Полный независимый Arb-аудит всех 981 725 узлов **не выполнен**,
+поэтому итоговый статус — `INCOMPLETE`, а не `PASS`.
+
+## Воспроизводимость и чекпоинты
+
+Каталог `gd_rigorous_ckpt_150000/` занимает около 2.1 ГБ и **не хранится
+в Git**. Он заархивирован в `gd_rigorous_ckpt_150000.tar.gz`
+(2 231 567 879 байт) и опубликован на Zenodo:
+
+- DOI: [10.5281/zenodo.00000000](https://doi.org/10.5281/zenodo.00000000)
+- Прямая ссылка на файл:
+  <https://zenodo.org/records/00000000/files/gd_rigorous_ckpt_150000.tar.gz?download=1>
+- SHA-256 архива:
+  `6455e6b9bef0aa5880e8f4ee0141305f8f8dc4ee3cc00206eafb994c70ae2948`
+- Содержимое: 9 820 файлов — 9 818 чанков `c_*.pkl`, `meta_v13.json`,
+  `tuning_v32.json`; узлы `-477148 … 504576`, всего 981 725.
+
+Скачивание, проверка SHA-256 и распаковка в
+`150000/gd_rigorous_ckpt_150000/`:
+
+```bash
+python scripts/download_ckpt_150000.py
+```
+
+Скрипт использует только стандартную библиотеку Python, сверяет
+закреплённые в [`150000/checkpoint_manifest.json`](150000/checkpoint_manifest.json)
+размер и SHA-256 до распаковки и отказывается извлекать архив с
+неожиданными именами или символическими ссылками. Если архив уже
+скачан, его можно передать через `--archive`.
+
+Аудит структуры и точных сумм всех чанков:
+
+```bash
+python verification/audit_chunks.py \
+    --ckpt 150000/gd_rigorous_ckpt_150000 \
+    --cert 150000/golomb_dickman_150000_certified.txt
+```
+
+Ожидается `OK: 150000 digits, checkpoint audit`, `9818` чанков,
+`981725` узлов, `B = 1`, `C = 26015314799552944` и совпадение шага с
+`meta_v13.json`. Проверка структуры чекпоинта также включена в
+[`tests/test_150000_checkpoint.py`](tests/test_150000_checkpoint.py).
+
+Лицензия архива и кода — MIT; данные и код совместимы с лицензией
+репозитория. Хеш связывает имя файла с байтами, но сам по себе ничего
+не доказывает.
 
 ## Быстрая проверка
 
@@ -79,58 +137,70 @@ $$
 git clone https://github.com/fix27/golomb-dickman-constant.git
 cd golomb-dickman-constant
 python verification/verify_certificate.py \
-    --cert 100000/golomb_dickman_100000_certified.txt \
-    --digits-file golomb_dickman_100000_digits.txt \
-    --bfile submission/b084945.txt \
-    --sha256 golomb_dickman_100000_certified.txt=210dd362d0460548f61294c38c8fa9df47ed453f5bd62275eafac35c4ef1fc7c \
-    --sha256 golomb_dickman_100000_digits.txt=3b208a1177a78cb5838842992ae5d760d6e8c0d22580bec0335aaa196ac45952 \
-    --sha256 b084945.txt=22cad5703cf8a3a7e52d500820aca753bd9de679ae457918e5b7a22ef4606a5d
+    --cert 150000/golomb_dickman_150000_certified.txt \
+    --sha256 golomb_dickman_150000_certified.txt=e33af2903fbf84933cd8362745f724a71e11536c1161c7853526e1095d13cbe9
 ```
 
-Ожидается `OK: 100000 digits certified (interval arithmetic)`, `b-file: 100000
-terms`, `OEIS prefix: checked`, три `MATCH` и код возврата 0. Скрипт проверяет
-целочисленный интервал, цифры, согласованность b-файла и 102-значный префикс
-OEIS. Команда аудита структуры 6 503 чанков и протокол запуска — в
-[`audit/08-100000.md`](audit/08-100000.md); полный CLI и режимы расчёта — в
-[`75000/README.md`](75000/README.md).
+Ожидается `OK: 150000 digits certified (interval arithmetic)`, ширина
+`1.441 x 10^-150029` (28 guard digits), `OEIS prefix: checked`, `MATCH` и
+код возврата 0. Скрипт проверяет целочисленный интервал, цифры и
+102-значный префикс OEIS. Команда аудита структуры 9 818 чанков и
+протокол запуска — в [`audit/11-150000.md`](audit/11-150000.md); полный
+CLI и режимы расчёта — в [`75000/README.md`](75000/README.md).
 Полный пересчёт узлов в Arb требует
-[`python-flint`](https://github.com/flintlib/python-flint) и часов работы;
-[`mpmath`](https://mpmath.org/) нужен только для численной перепроверки.
+[`python-flint`](https://github.com/flintlib/python-flint) и многих часов
+работы; [`mpmath`](https://mpmath.org/) нужен только для численной
+перепроверки.
 
 ## Статус независимой проверки
 
-- Целочисленная проверка сертификата, цифр и b-файла — **PASS**.
-- Аудит структуры и сумм 6 503 чанков — **PASS**.
-- Независимая квадратура `mpmath` (tanh-sinh и Gauss–Legendre) — 340
-  совпадающих знаков при запросе 320; это численная, не доказательная проверка.
-- **Полный Arb-аудит всех 650 273 узлов — NOT_RUN**: пересчитаны 16 чанков
-  (1 573 узла), все contained. Итоговый статус — **INCOMPLETE**, а не `PASS`.
+- Целочисленная проверка сертификата и цифр — **PASS**.
+- Аудит структуры и точных сумм 9 818 чанков (981 725 узлов) — **PASS**;
+  `B=1`, `C=26015314799552944`, план `meta_v13.json` совпадает с
+  `make_plan(150000)`.
+- Provenance: сертификат получен v32 напрямую; `source_sha256` в метаданных
+  совпадает с [`150000/golomb_dickman_32.py`](150000/golomb_dickman_32.py).
+- **Полный независимый Arb-аудит всех 981 725 узлов — NOT_RUN**; выборка
+  Arb для 150k в этом релизе не выполнялась.
+- Level C (независимая квадратура `mpmath`) для диапазона 150 000 знаков —
+  **NOT_RUN**. Для первых 100 000 знаков ранее получено согласие двух
+  квадратур на 340 знаках; это численная, не доказательная проверка.
+- Итоговый статус — **INCOMPLETE**, а не `PASS`.
 
 Это расширение опубликованного результата; заявки на рекорд или приоритет
 нет. Нормальность $\lambda$ остаётся открытой проблемой.
 
-Инструмент: [`golomb_dickman_29.py`](golomb_dickman_29.py) — форк v28 с
-исправлениями checkpoint-логики, безопасной загрузкой pickle, встроенным
-профилировщиком (`bench`) и строгим `parse_certificate()` (проверка
-`a=⌊10^D·lam_lo/2^S⌋=b=⌊10^D·lam_hi/2^S⌋`, `digits==str(a).zfill(D)`,
-`0<lam_lo<lam_hi`, ширина интервала; см. [`lean/OPEN_ITEMS.md`](lean/OPEN_ITEMS.md)).
-Добавлена подкоманда `verify-certificate`, использующая общий модуль
-[`verification/certificate.py`](verification/certificate.py). Канонический
-сертификат на 100 000 знаков получен v27 через
-[`100000/gd_27_turbo.py`](100000/gd_27_turbo.py); v27 остаётся
-байт-в-байт неизменным, потому что его SHA-256 записан в метаданных
-чекпоинтов как `source_sha256`. Значение `RS_M` по умолчанию остаётся 32,
-поэтому существующие артефакты не меняются.
+## Статистика 150 000 знаков
 
-Экспериментальный [`golomb_dickman_34.py`](golomb_dickman_34.py) — форк v33,
-в который портирована точная проверка радиуса `_rad_at_most_pow2()` из
-`Glaisher-Kinkelin_v6.py` (bit_length по мантиссе радиуса Arb вместо верхней
-оценки, которая могла быть на 1 бит строже). Формулы, план и сертификаты не
-менялись; реальный Arb-прогон v34 — **NOT_RUN**, статус **INCOMPLETE**
-(см. [`audit/10-v34-radius.md`](audit/10-v34-radius.md)).
+Все числа ниже вычислены из строки 4 сертификата скриптом
+[`audit/150000_statistics.py`](audit/150000_statistics.py); отчёт —
+[`audit/150000_statistics.json`](audit/150000_statistics.json). Это
+описательные проверки, а не доказательство нормальности.
+
+- Частоты цифр: максимум отклонения $+194$ (цифра 7), минимум $-146$
+  (цифра 1); $\chi^2=8.8223$, $df=9$, $p=0.453840$.
+- Энтропия $3.3218856801\ldots$ бит при максимуме $\log_2 10=3.3219280949\ldots$.
+- Все одно-, двух-, трёх- и четырёхзначные слова встречаются; покрытие
+  пятизначных слов $77.757\%$, шестизначных — $13.9392\%$.
+- 14 максимальных серий из пяти одинаковых цифр и 2 серии из шести;
+  серий длины 7 и более нет.
+- Earls: $a(1..5)=28,256,1967,387,86959$; слова `666666`, `7777777`,
+  `88888888`, `999999999` в первых 150 000 знаках не встречаются.
+- 63 пан-цифровых окна длины 10 (ожидание 54.43); строки `0123456789` и
+  `9876543210` не встречаются.
+- Блоки по 15 000 знаков однородны: $\chi^2=67.7009998$, $df=81$,
+  $p=0.854306$; соседних равных пар 15 098 (ожидание 14 999.9,
+  точный двусторонний биномиальный $p=0.200357$).
+- Самая длинная повторяющаяся подстрока имеет длину 10 и ровно две
+  реализации: `1891192031` (позиции 28 793 и 34 393) и `3889615485`
+  (15 457 и 78 180). Самый длинный палиндром — `05224342250` длины 11,
+  начинается в позиции 11 751.
 
 ## Предыдущие результаты
 
+- [`100000/`](100000/README.md) — 100 000 знаков, $S=332390$; сертификат,
+  чекпоинты и отчёт [`audit/08-100000.md`](audit/08-100000.md); Zenodo
+  [24658344](https://zenodo.org/records/24658344).
 - [`75000/`](75000/README.md) — 75 000 знаков, $S=249341$; сертификат,
   чекпоинты и отдельное описание сохранены.
 - [`50000/`](50000/README.md) — 50 000 знаков, $S=166293$; сертификат и
@@ -149,7 +219,8 @@ $n$ десятичных цифр $\lambda$ после запятой. OEIS
 MathWorld фиксируют длины простых префиксов
 $6, 27, 57, 60, 1659, 2508$ и поиск Вайсштейна до $15\,000$ знаков.
 
-По сертифицированной 100 000-значной строке выполнен исчерпывающий поиск
+По сертифицированной 100 000-значной строке (она совпадает с первыми
+100 000 знаками текущего сертификата) выполнен исчерпывающий поиск
 всех $n\le 100\,000$ (`improved/gd_100000/prefix_primes.py`, рабочая копия в
 Default Project; артефакты сканирования: `prefix_primes_scan.json`,
 `prefix_primes_scan_values.txt`, `prefix_primes_scan.jsonl`). Решето по всем
@@ -168,6 +239,9 @@ Default Project; артефакты сканирования: `prefix_primes_sca
 проходят. Значение не следует называть доказанным простым без ECPP/APR-CL
 сертификата.
 
+**Для диапазона $100\,001\le n\le 150\,000$ поиск простых префиксов не
+выполнялся**; никаких утверждений об этом диапазоне нет.
+
 Первые/последние 60 цифр $N_{91528}$:
 
 ```text
@@ -180,6 +254,8 @@ SHA-256 десятичной строки значения + LF:
 
 ## Статья, формализации и публикация
 
+- Препринт 150 000 знаков: [`paper/main-150000.tex`](paper/main-150000.tex);
+  скомпилированный PDF — [`result_gd_150000.pdf`](result_gd_150000.pdf).
 - Препринт 100 000 знаков: [`paper/main-100000.tex`](paper/main-100000.tex) —
   включает раздел о сканировании простых префиксов до 100 000.
 - Препринт 75 000 знаков: [`paper/main-75000.tex`](paper/main-75000.tex),
@@ -188,10 +264,10 @@ SHA-256 десятичной строки значения + LF:
 - Формализации отдельных лемм: [`coq/`](coq/README.md) и [`lean/`](lean/);
   они экспериментальны и не заменяют сертификат.
 - Материалы релиза: GitHub release
-  [`v100000`](https://github.com/fix27/golomb-dickman-constant/releases/tag/v100000),
-  Zenodo [`24658344`](https://zenodo.org/records/24658344); предыдущая версия —
-  [`RELEASE_v75000.md`](RELEASE_v75000.md), [`.zenodo.json`](.zenodo.json),
-  [`CITATION.cff`](CITATION.cff).
+  [`v150000`](https://github.com/fix27/golomb-dickman-constant/releases/tag/v150000),
+  Zenodo [00000000](https://zenodo.org/records/00000000),
+  [`RELEASE_v150000.md`](RELEASE_v150000.md), [`CHANGELOG.md`](CHANGELOG.md),
+  [`.zenodo.json`](.zenodo.json), [`CITATION.cff`](CITATION.cff).
 - Письма и статус отправок: [`submission/EMAILS.md`](submission/EMAILS.md),
   фиксация упоминания MathWorld —
   [`submission/MATHWORLD_MENTION.md`](submission/MATHWORLD_MENTION.md). Отправки
@@ -207,29 +283,31 @@ SHA-256 десятичной строки значения + LF:
 Thm 5.1), классической теоремы Стилтьеса о подходящих дробях, лемм из
 docstring вычислителя (§1–§7) и точной целочисленной арифметики Python.
 Это не проверка в proof assistant. Хеши связывают имя файла с байтами, но
-сами по себе ничего не доказывают.
+сами по себе ничего не доказывают. Полный независимый Arb-аудит узлов
+**не выполнялся**; статус остаётся `INCOMPLETE`.
 
-Лицензия: [MIT](LICENSE) © 2026 Поздняков Константин.
+Лицензия: [MIT](LICENSE) © 2026 Поздняков Константин. Архив чекпоинтов
+на Zenodo распространяется по той же лицензии MIT.
 
 <details>
 <summary><b>English summary</b></summary>
 
 This repository contains an interval-arithmetic certificate for the first
-**100,000 decimal digits** of the Golomb–Dickman constant (release `v100000`,
-DOI 10.5281/zenodo.24658344). The certificate proves that the whole interval
-lies in one decimal cell; its width is $\approx 9.5\times10^{-100044}$ (about
-43 guard digits, $S=332390$). Certificate checks and the 6,503-chunk audit
-pass, but the full Arb re-audit of all 650,273 nodes was **not run** (1,573
-nodes checked), so the overall status is `INCOMPLETE`, not `PASS`. Earlier
-75,000-, 50,000- and 40,000-digit results are preserved in `75000/`, `50000/`
-and `40000/`. This extends a published computation; no record or priority is
-claimed.
-
-An exhaustive scan of decimal prefixes $N_n=\lfloor 10^n\lambda\rfloor$ for
-$n\le 100\,000$ (certified 100k digit string) reproduces the six
-OEIS/MathWorld prime-prefix lengths $6,27,57,60,1659,2508$ and finds one
-additional **probable prime** at $n=91\,528$ (BPSW; no ECPP/APR-CL proof).
-The value passed independent BPSW/Fermat checks and has no prime factor
-$\le 10^7$. See `paper/main-100000.tex` and the scan artifacts.
+**150,000 decimal digits** of the Golomb–Dickman constant (tag `v150000`,
+DOI 10.5281/zenodo.00000000). The certificate proves that the whole interval
+lies in one decimal cell; its width is $1.441\times10^{-150029}$ (about
+28.84 guard digits, $S=498486$). The exact certificate check and the full
+9,818-chunk / 981,725-node structure and exact-sum audit pass; the producer
+hash in `meta_v13.json` matches `150000/golomb_dickman_32.py`, and the run
+used no wrapper. The full independent Arb re-audit of all nodes was **not
+run**, and no new Level-C quadrature was run for 150,000 digits, so the
+overall status is `INCOMPLETE`, not `PASS`. The first 100,000 digits are
+byte-identical to the trusted 100,000-digit certificate; the earlier
+exhaustive scan of that prefix reproduces the six OEIS/MathWorld prime-prefix
+lengths and finds one additional probable prime at $n=91{,}528$ (BPSW; no
+ECPP/APR-CL proof). The range $100{,}001\le n\le 150{,}000$ was not scanned
+for prime prefixes. Earlier 75,000-, 50,000- and 40,000-digit results are
+preserved in `75000/`, `50000/` and `40000/`. This extends a published
+computation; no record or priority is claimed.
 
 </details>

@@ -14,5 +14,21 @@ Thumbs.db
 # Temporary files written by the producers and verifiers
 *.tmp
 
-# NOTE: the checkpoint directories gd_rigorous_ckpt_*/ and ckpt_*/ are
-# published artifacts: do not ignore them.
+# The 150,000-digit checkpoint directory is ~2.1 GB and is archived
+# externally (Zenodo); it is downloaded on demand by
+# scripts/download_ckpt_150000.py and is not committed to Git.
+# All other gd_rigorous_ckpt_*/ and ckpt_*/ directories remain tracked
+# published artifacts.
+gd_rigorous_ckpt_150000/
+150000/gd_rigorous_ckpt_150000/
+
+# Local archive copies of published data bundles
+*.tar.gz
+*.zip
+
+# LaTeX build artifacts (the committed PDF lives at the repo root)
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.toc
+paper/*.synctex.gz

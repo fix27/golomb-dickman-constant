@@ -1,6 +1,6 @@
 {
-  "title": "Golomb-Dickman constant: 75,000 certified decimal digits",
-  "description": "<p>Rigorous interval-arithmetic certificate for the first <b>75,000 decimal digits</b> of the Golomb&ndash;Dickman constant</p><p style=\"text-align:center\">λ = ∫<sub>0</sub><sup>∞</sup> exp(−u − E<sub>1</sub>(u)) du = 0.624329988543550870992936383100837244…</p><p>The certificate consists of integers Λ<sub>−</sub> &lt; Λ<sub>+</sub> and a scale S = 249341 such that λ ∈ [Λ<sub>−</sub>/2<sup>S</sup>, Λ<sub>+</sub>/2<sup>S</sup>] and floor(10<sup>75000</sup>Λ<sub>−</sub>/2<sup>S</sup>) = floor(10<sup>75000</sup>Λ<sub>+</sub>/2<sup>S</sup>). The first 75,000 digits are therefore <i>proved by truncation</i>, not merely computed in floating point. The interval width is 5.8205594787 &times; 10<sup>&minus;75043</sup>, leaving about 42.235 guard digits.</p><p>The computation uses the trapezoidal rule after the Takahashi&ndash;Mori substitution, explicit tail and discretisation bounds (Trefethen&ndash;Weideman), Stieltjes continued fractions for E<sub>1</sub>, and Arb balls via python-flint v0.9.0 on Linux x86_64 (Python 3.14.8). The package contains the certificate, a 75,000-digit file, the producing code, the 4,767 checkpoint chunks and checkers that use only the Python standard library and exact integer arithmetic. The first 50,000 and 40,000 digits agree with the earlier certificates.</p><p><b>Verification status:</b> exact integer certificate check, digit file, OEIS prefix, plan parameters, chunk continuity and sums, and an independent mpmath quadrature at 320 digits all pass. A full Arb re-audit of all 476,648 nodes was <b>not</b> run (2,000 nodes were checked). This is an extension of a published computation, not a world-record claim; normality of the constant remains open.</p><p>Related: OEIS A084945 (decimal expansion), OEIS A225242 (Earls's sequence), MathWorld <i>Golomb-Dickman Constant Digits</i>, which cites the 40,000-digit result and a GitHub commit of this project.</p>",
+  "title": "Golomb-Dickman constant: 150,000 certified decimal digits",
+  "description": "<p>Rigorous interval-arithmetic certificate for the first <b>150,000 decimal digits</b> of the Golomb&ndash;Dickman constant</p><p style=\"text-align:center\">λ = ∫<sub>0</sub><sup>∞</sup> exp(−u − E<sub>1</sub>(u)) du = 0.624329988543550870992936383100837244…</p><p>The certificate consists of integers Λ<sub>−</sub> &lt; Λ<sub>+</sub> and a scale S = 498486 such that λ ∈ [Λ<sub>−</sub>/2<sup>S</sup>, Λ<sub>+</sub>/2<sup>S</sup>] and floor(10<sup>150000</sup>Λ<sub>−</sub>/2<sup>S</sup>) = floor(10<sup>150000</sup>Λ<sub>+</sub>/2<sup>S</sup>). The first 150,000 digits are therefore <i>proved by truncation</i>, not merely computed in floating point. The interval width is 1.441755061… × 10<sup>−150029</sup> (log10 = −150028.8411085153…), leaving about 28.84 guard digits.</p><p>The computation uses the trapezoidal rule after the Takahashi&ndash;Mori substitution, explicit tail and discretisation bounds (Trefethen&ndash;Weideman), Stieltjes continued fractions for E<sub>1</sub>, and Arb balls via python-flint 0.9.0 on Windows 11 (Python 3.14.6). It was produced directly by v32 (<code>150000/golomb_dickman_32.py</code>), without an in-memory wrapper; <code>meta_v13.json</code> records a matching <code>source_sha256</code>. The run used 9,818 chunks and 981,725 nodes. The archive <code>gd_rigorous_ckpt_150000.tar.gz</code> (2,231,567,879 bytes; SHA-256 <code>6455e6b9bef0aa5880e8f4ee0141305f8f8dc4ee3cc00206eafb994c70ae2948</code>) contains the 9,818 chunk pickles plus <code>meta_v13.json</code> and <code>tuning_v32.json</code>. The repository provides <code>scripts/download_ckpt_150000.py</code>, which verifies the pinned hash before extraction.</p><p><b>Verification status:</b> exact integer certificate check, digit prefixes, plan parameters, complete chunk coverage and exact sums all pass. The first 100,000 digits are byte-identical to the trusted 100,000-digit certificate. A full independent Arb re-audit of all 981,725 nodes was <b>not</b> run, and no new Level-C quadrature was run for 150,000 digits; the overall status is <code>INCOMPLETE</code>, not <code>PASS</code>. This is an extension of a published computation, not a world-record claim; normality of the constant remains open.</p><p>The earlier exhaustive prime-prefix scan through n = 100,000 (which applies to the identical 100,000-digit prefix) reproduces the six OEIS/MathWorld lengths and finds one additional probable-prime length, n = 91,528 (BPSW; no ECPP/APR-CL proof). The range 100,001 ≤ n ≤ 150,000 was not scanned for prime prefixes.</p><p>Related: OEIS A084945 (decimal expansion), OEIS A225242 (Earls's sequence), MathWorld <i>Golomb-Dickman Constant Digits</i>, which cites the 40,000-digit result and a GitHub commit of this project. Earlier 100,000-, 75,000- and 50,000-digit releases remain available in the repository and on Zenodo.</p>",
   "creators": [
     {
       "name": "Pozdnyakov, Konstantin Nikolaevich",
@@ -10,8 +10,8 @@
   "upload_type": "software",
   "license": "MIT",
   "access_right": "open",
-  "publication_date": "2026-11-26",
-  "version": "75000",
+  "publication_date": "2026-12-17",
+  "version": "150000",
   "language": "eng",
   "keywords": [
     "Golomb-Dickman constant",
@@ -20,6 +20,7 @@
     "certified computation",
     "trapezoidal rule",
     "Stieltjes continued fraction",
+    "checkpoint archive",
     "OEIS A084945",
     "OEIS A225242"
   ],
@@ -43,7 +44,12 @@
       "identifier": "https://github.com/fix27/golomb-dickman-constant",
       "relation": "isSupplementedBy",
       "resource_type": "software"
+    },
+    {
+      "identifier": "10.5281/zenodo.24658344",
+      "relation": "isVersionOf",
+      "resource_type": "software"
     }
   ],
-  "notes": "Computed by Konstantin Nikolaevich Pozdnyakov (Surgut, KhMAO - Yugra, Russia), fix@inbox.ru. The 75,000-digit certificate was produced by golomb_dickman_27.py (checkpoint format v13, plan in 75000/gd_rigorous_ckpt_75000/meta_v13.json). The previous 50,000-digit certificate was produced by golomb_dickman_26.py. The full Arb re-audit of all nodes was not run on the author machine; this is stated in audit/06-75000.md and RELEASE_v75000.md. MathWorld mention archived in submission/MATHWORLD_MENTION.md. Archived as Zenodo record 24567561 (version DOI 10.5281/zenodo.24567561, concept DOI 10.5281/zenodo.24567560) on 2026-11-26."
+  "notes": "Computed by Konstantin Nikolaevich Pozdnyakov (Surgut, KhMAO - Yugra, Russia), fix@inbox.ru. The 150,000-digit certificate was produced directly by golomb_dickman_32.py (checkpoint format v13, plan in 150000/gd_rigorous_ckpt_150000/meta_v13.json), without a wrapper. The checkpoint archive is gd_rigorous_ckpt_150000.tar.gz, 2,231,567,879 bytes, SHA-256 6455e6b9bef0aa5880e8f4ee0141305f8f8dc4ee3cc00206eafb994c70ae2948. The full Arb re-audit of all 981,725 nodes was not run; this is stated in audit/11-150000.md and RELEASE_v150000.md. Archived as Zenodo record 00000000 (version DOI 10.5281/zenodo.00000000). The previous 100,000-digit release is Zenodo record 24658344; the 75,000-digit release is Zenodo record 24567561."
 }

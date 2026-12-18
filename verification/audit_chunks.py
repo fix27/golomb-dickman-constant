@@ -24,20 +24,21 @@ Checks
 5. the corrections B and C are far below the published precision (they do
    not touch the first D-30 digits), and the chunk-sum width is the same
    order as the certificate width;
-6. if the run plan is present, it is cross-checked: ``meta_v12.json`` must
-   carry the same digit count D and scale S, its printed step ``h`` must
-   round back to the recovered m/2^shift, and its K_L, K_R must bound the
-   node range exactly.  The old ``meta.pkl`` format is only reported, not
-   parsed, because its layout differs between pipeline versions.
+6. if the run plan is present, it is cross-checked: ``meta_v13.json`` (or
+   the older ``meta_v12.json``) must carry the same digit count D and
+   scale S, its printed step ``h`` must round back to the recovered
+   m/2^shift, and its K_L, K_R must bound the node range exactly.  The old
+   ``meta.pkl`` format is only reported, not parsed, because its layout
+   differs between pipeline versions.
 
-When meta_v12.json is present, m comes from the recorded step h and is
-therefore independent of lam_lo; then B and C are genuine consistency
-checks (B = floor(h T_lo) - lam_lo).  Without it, m is recovered from
-lam_lo and B = 1 carries little information; what remains informative is
-the contiguity, the sign and scale of C, and the width agreement.  On the
-40000-digit run, where only meta.pkl exists, this script recovers
-m = 100859575 and C = 65673984721697, both exactly the values documented in
-the producing plan -- which validates the procedure.
+When meta_v13.json or meta_v12.json is present, m comes from the recorded
+step h and is therefore independent of lam_lo; then B and C are genuine
+consistency checks (B = floor(h T_lo) - lam_lo).  Without it, m is
+recovered from lam_lo and B = 1 carries little information; what remains
+informative is the contiguity, the sign and scale of C, and the width
+agreement.  On the 40000-digit run, where only meta.pkl exists, this
+script recovers m = 100859575 and C = 65673984721697, both exactly the
+values documented in the producing plan -- which validates the procedure.
 
 Usage
 -----
@@ -151,6 +152,15 @@ def parse_certificate(path: Path) -> tuple[int, int, int, int]:
     return S, lam_lo, lam_hi, D
 
 
+def find_meta(ckpt: Path) -> Path | None:
+    """Return the run-plan metadata file, preferring the newer v13 name."""
+    for name in ("meta_v13.json", "meta_v12.json"):
+        candidate = ckpt / name
+        if candidate.is_file():
+            return candidate
+    return None
+
+
 def check_plan(
     ckpt: Path,
     D: int,
@@ -161,38 +171,41 @@ def check_plan(
     last_index: int,
 ) -> dict[str, Any]:
     """Cross-check the recorded run plan when one is present."""
+    meta_json = find_meta(ckpt)
     plan: dict[str, Any] = {
         "meta_pkl": (ckpt / "meta.pkl").is_file(),
         "meta_v12": (ckpt / "meta_v12.json").is_file(),
+        "meta_v13": (ckpt / "meta_v13.json").is_file(),
+        "meta_file": meta_json.name if meta_json is not None else None,
         "h_checked": False,
     }
-    meta_json = ckpt / "meta_v12.json"
-    if not meta_json.is_file():
+    if meta_json is None:
         return plan
 
+    meta_name = meta_json.name
     data = json.loads(meta_json.read_text(encoding="utf-8"))
     params = data.get("parameters", {})
     try:
         plan_D = int(params["D"])
         plan_S = int(params["S"])
     except (KeyError, TypeError, ValueError):
-        fail("meta_v12.json: parameters.D or parameters.S is missing")
+        fail(f"{meta_name}: parameters.D or parameters.S is missing")
     if plan_D != D:
-        fail(f"meta_v12.json: D={plan_D}, certificate has D={D}")
+        fail(f"{meta_name}: D={plan_D}, certificate has D={D}")
     if plan_S != S:
-        fail(f"meta_v12.json: S={plan_S}, certificate has S={S}")
+        fail(f"{meta_name}: S={plan_S}, certificate has S={S}")
 
     try:
         h_text = str(params["h"])
     except KeyError:
-        fail("meta_v12.json: parameters.h is missing")
+        fail(f"{meta_name}: parameters.h is missing")
     h = Fraction(Decimal(h_text))
     if h <= 0:
-        fail(f"meta_v12.json: h={h_text} is not positive")
+        fail(f"{meta_name}: h={h_text} is not positive")
     m_from_h = round(h * (1 << shift))
     if m_from_h != m:
         fail(
-            f"meta_v12.json h={h_text} gives m={m_from_h}, "
+            f"{meta_name} h={h_text} gives m={m_from_h}, "
             f"but the certificate implies m={m}"
         )
 
@@ -200,12 +213,12 @@ def check_plan(
         k_left = int(params["K_L"])
         k_right = int(params["K_R"])
     except (KeyError, TypeError, ValueError):
-        fail("meta_v12.json: parameters.K_L or parameters.K_R is missing")
+        fail(f"{meta_name}: parameters.K_L or parameters.K_R is missing")
     # The plan stores the leftward extent K_L; the grid runs from -K_L to
     # K_R inclusive, i.e. the half-open interval [-K_L, K_R + 1).
     if (-k_left, k_right + 1) != (first_index, last_index):
         fail(
-            f"meta_v12.json covers {k_left}..{k_right}, "
+            f"{meta_name} covers {k_left}..{k_right}, "
             f"chunks cover {first_index}..{last_index - 1}"
         )
 
@@ -251,13 +264,13 @@ def audit(ckpt: Path, cert: Path, shift: int) -> dict[str, Any]:
     m_recovered = ((lam_lo << shift) + t_lo // 2) // t_lo
     m = m_recovered
     step_source = "certificate (recovered from lam_lo)"
-    meta_json = ckpt / "meta_v12.json"
-    if meta_json.is_file():
+    meta_json = find_meta(ckpt)
+    if meta_json is not None:
         params = json.loads(meta_json.read_text(encoding="utf-8")).get("parameters", {})
         h_text = str(params.get("h", ""))
         if h_text:
             m = round(Fraction(Decimal(h_text)) * (1 << shift))
-            step_source = "meta_v12.json (planned h)"
+            step_source = f"{meta_json.name} (planned h)"
             if m != m_recovered:
                 fail(
                     f"planned h={h_text} implies m={m}, but the certificate "
@@ -297,7 +310,7 @@ def audit(ckpt: Path, cert: Path, shift: int) -> dict[str, Any]:
         "chunk_width": f"{width_m} x 10^-{width_k}",
         "certificate_width": f"{cert_m} x 10^-{cert_k}",
         "plan": plan,
-        "meta_present": plan["meta_pkl"] or plan["meta_v12"],
+        "meta_present": plan["meta_pkl"] or plan["meta_v12"] or plan["meta_v13"],
         "verdict": "PASS",
     }
 
@@ -335,9 +348,9 @@ def main(argv: list[str] | None = None) -> int:
     print(f"  chunk-sum width: {report['chunk_width']}")
     print(f"  certificate width: {report['certificate_width']}")
     plan = report["plan"]
-    if plan["meta_v12"]:
+    if plan["meta_v13"] or plan["meta_v12"]:
         print(
-            f"  plan: meta_v12.json h = {plan['h']} matches the recovered step; "
+            f"  plan: {plan['meta_file']} h = {plan['h']} matches the recovered step; "
             f"K_L={plan['K_L']}, K_R={plan['K_R']}"
         )
     elif plan["meta_pkl"]:
@@ -361,6 +374,8 @@ def main(argv: list[str] | None = None) -> int:
             f"certificate width: {report['certificate_width']}",
             f"meta.pkl present: {plan['meta_pkl']}",
             f"meta_v12.json present: {plan['meta_v12']}",
+            f"meta_v13.json present: {plan['meta_v13']}",
+            f"plan file: {plan['meta_file'] or 'none'}",
             f"plan step confirmed: {plan['h_checked']}",
             f"verdict: {report['verdict']}",
         ]

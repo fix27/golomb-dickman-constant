@@ -1,0 +1,28 @@
+{
+  "digits": 150000,
+  "archive": {
+    "filename": "gd_rigorous_ckpt_150000.tar.gz",
+    "bytes": 2231567879,
+    "sha256": "6455e6b9bef0aa5880e8f4ee0141305f8f8dc4ee3cc00206eafb994c70ae2948",
+    "format": "tar.gz (ustar, deterministic: sorted names, fixed mtime, gzip mtime 0)",
+    "root_directory": "gd_rigorous_ckpt_150000",
+    "files": 9820,
+    "chunks": 9818,
+    "nodes": 981725,
+    "index_range": [-477148, 504576],
+    "chunk_size": 100,
+    "doi": "10.5281/zenodo.00000000",
+    "record_url": "https://zenodo.org/records/00000000",
+    "url": "https://zenodo.org/records/00000000/files/gd_rigorous_ckpt_150000.tar.gz?download=1"
+  },
+  "files": {
+    "meta_v13.json": {
+      "bytes": 672,
+      "sha256": "0898b1790456a0a7fa9aec2d6140c5f323e247e1405c30558ef57864e65c6128"
+    },
+    "tuning_v32.json": {
+      "bytes": 193,
+      "sha256": "a2c750936926a3f1871872b2696e55291ccae04614ce576bb12f2e5cb1f7cfcb"
+    }
+  }
+}
