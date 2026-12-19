@@ -8,7 +8,7 @@ claim**.
 
 - Repository: <https://github.com/fix27/golomb-dickman-constant>
 - Version / tag: `150000` / `v150000`
-- DOI (version record): [10.5281/zenodo.00000000](https://doi.org/10.5281/zenodo.00000000)
+- DOI (version record): [10.5281/zenodo.25365305](https://doi.org/10.5281/zenodo.25365305)
 - License: MIT (code and data), see `LICENSE`
 - Canonical manuscript: `paper/main-150000.tex`; compiled PDF
   `result_gd_150000.pdf`
@@ -140,8 +140,8 @@ checkpointed; use an empty checkpoint directory). It requires
 
 ## Zenodo
 
-Checkpoint archive published on Zenodo as record `00000000`, version DOI
-`10.5281/zenodo.00000000`: <https://zenodo.org/records/00000000>. The archive
+Checkpoint archive published on Zenodo as record `25365305`, version DOI
+`10.5281/zenodo.25365305`: <https://zenodo.org/records/25365305>. The archive
 `gd_rigorous_ckpt_150000.tar.gz` is 2,231,567,879 bytes with SHA-256
 `6455e6b9bef0aa5880e8f4ee0141305f8f8dc4ee3cc00206eafb994c70ae2948`; it
 contains 9,820 files (9,818 chunks, `meta_v13.json`, `tuning_v32.json`)

@@ -1,6 +1,6 @@
 # Постоянная Голомба–Дикмана: сертифицированные знаки
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.00000000.svg)](https://doi.org/10.5281/zenodo.00000000)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25365305.svg)](https://doi.org/10.5281/zenodo.25365305)
 
 Постоянная Голомба–Дикмана $\lambda$ возникает в теории случайных
 перестановок и в теории чисел. Если $a_n$ — средняя длина наибольшего цикла
@@ -35,7 +35,7 @@ $E_1(t)=\int_t^\infty e^{-s}/s\,ds$ — экспоненциальный инт�
 
 Тег [`v150000`](https://github.com/fix27/golomb-dickman-constant/releases/tag/v150000);
 DOI архива чекпоинтов и релиза —
-[10.5281/zenodo.00000000](https://doi.org/10.5281/zenodo.00000000).
+[10.5281/zenodo.25365305](https://doi.org/10.5281/zenodo.25365305).
 Первые **150 000** десятичных знаков получены как доказанное усечение,
 а не приближённое вычисление.
 
@@ -91,9 +91,9 @@ $$
 в Git**. Он заархивирован в `gd_rigorous_ckpt_150000.tar.gz`
 (2 231 567 879 байт) и опубликован на Zenodo:
 
-- DOI: [10.5281/zenodo.00000000](https://doi.org/10.5281/zenodo.00000000)
+- DOI: [10.5281/zenodo.25365305](https://doi.org/10.5281/zenodo.25365305)
 - Прямая ссылка на файл:
-  <https://zenodo.org/records/00000000/files/gd_rigorous_ckpt_150000.tar.gz?download=1>
+  <https://zenodo.org/records/25365305/files/gd_rigorous_ckpt_150000.tar.gz?download=1>
 - SHA-256 архива:
   `6455e6b9bef0aa5880e8f4ee0141305f8f8dc4ee3cc00206eafb994c70ae2948`
 - Содержимое: 9 820 файлов — 9 818 чанков `c_*.pkl`, `meta_v13.json`,
@@ -265,7 +265,7 @@ SHA-256 десятичной строки значения + LF:
   они экспериментальны и не заменяют сертификат.
 - Материалы релиза: GitHub release
   [`v150000`](https://github.com/fix27/golomb-dickman-constant/releases/tag/v150000),
-  Zenodo [00000000](https://zenodo.org/records/00000000),
+  Zenodo [25365305](https://zenodo.org/records/25365305),
   [`RELEASE_v150000.md`](RELEASE_v150000.md), [`CHANGELOG.md`](CHANGELOG.md),
   [`.zenodo.json`](.zenodo.json), [`CITATION.cff`](CITATION.cff).
 - Письма и статус отправок: [`submission/EMAILS.md`](submission/EMAILS.md),
@@ -294,7 +294,7 @@ docstring вычислителя (§1–§7) и точной целочисле�
 
 This repository contains an interval-arithmetic certificate for the first
 **150,000 decimal digits** of the Golomb–Dickman constant (tag `v150000`,
-DOI 10.5281/zenodo.00000000). The certificate proves that the whole interval
+DOI 10.5281/zenodo.25365305). The certificate proves that the whole interval
 lies in one decimal cell; its width is $1.441\times10^{-150029}$ (about
 28.84 guard digits, $S=498486$). The exact certificate check and the full
 9,818-chunk / 981,725-node structure and exact-sum audit pass; the producer

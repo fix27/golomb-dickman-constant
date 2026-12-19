@@ -5,7 +5,7 @@ this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1
 the project uses numeric release versions matching the certified digit count
 (tags `v50000`, `v75000`, `v100000`, `v150000`).
 
-## [150000] - 2026-12-18
+## [150000] - 2026-12-19
 
 ### Added
 
@@ -61,7 +61,7 @@ the project uses numeric release versions matching the certified digit count
 
 - Checkpoint archive `gd_rigorous_ckpt_150000.tar.gz` (2,231,567,879 bytes;
   SHA-256 `6455e6b9bef0aa5880e8f4ee0141305f8f8dc4ee3cc00206eafb994c70ae2948`)
-  published on Zenodo under DOI `10.5281/zenodo.00000000`, license MIT.
+  published on Zenodo under DOI `10.5281/zenodo.25365305`, license MIT.
 - 9,820 archive members: 9,818 `c_*.pkl` chunks, `meta_v13.json`,
   `tuning_v32.json`; nodes `-477148 … 504576` (981,725 nodes).
 

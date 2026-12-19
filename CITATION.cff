@@ -11,8 +11,8 @@ authors:
     email: fix@inbox.ru
     alias: fix27
 version: "150000"
-doi: "10.5281/zenodo.00000000"
-date-released: 2026-12-18
+doi: "10.5281/zenodo.25365305"
+date-released: 2026-12-19
 license: MIT
 repository-code: "https://github.com/fix27/golomb-dickman-constant"
 url: "https://github.com/fix27/golomb-dickman-constant/tree/main/150000"
@@ -36,7 +36,7 @@ abstract: >-
   are therefore proved by truncation. The interval width is
   1.441755061... x 10^-150029, leaving about 28.84 guard digits. The package
   also contains the producing v32 code, the 9,818-chunk / 981,725-node
-  checkpoint archive (Zenodo DOI 10.5281/zenodo.00000000, SHA-256
+  checkpoint archive (Zenodo DOI 10.5281/zenodo.25365305, SHA-256
   6455e6b9bef0aa5880e8f4ee0141305f8f8dc4ee3cc00206eafb994c70ae2948), and
   exact-integer checkers. A full Arb re-audit of all 981,725 nodes was not
   run; the overall verification status is INCOMPLETE. Earlier 100,000-,

@@ -10,7 +10,7 @@
   "upload_type": "software",
   "license": "MIT",
   "access_right": "open",
-  "publication_date": "2026-12-18",
+  "publication_date": "2026-12-19",
   "version": "150000",
   "language": "eng",
   "keywords": [
@@ -51,5 +51,5 @@
       "resource_type": "software"
     }
   ],
-  "notes": "Computed by Konstantin Nikolaevich Pozdnyakov (Surgut, KhMAO - Yugra, Russia), fix@inbox.ru. The 150,000-digit certificate was produced directly by golomb_dickman_32.py (checkpoint format v13, plan in 150000/gd_rigorous_ckpt_150000/meta_v13.json), without a wrapper. The checkpoint archive is gd_rigorous_ckpt_150000.tar.gz, 2,231,567,879 bytes, SHA-256 6455e6b9bef0aa5880e8f4ee0141305f8f8dc4ee3cc00206eafb994c70ae2948. The full Arb re-audit of all 981,725 nodes was not run; this is stated in audit/11-150000.md and RELEASE_v150000.md. Archived as Zenodo record 00000000 (version DOI 10.5281/zenodo.00000000). The previous 100,000-digit release is Zenodo record 24658344; the 75,000-digit release is Zenodo record 24567561."
+  "notes": "Computed by Konstantin Nikolaevich Pozdnyakov (Surgut, KhMAO - Yugra, Russia), fix@inbox.ru. The 150,000-digit certificate was produced directly by golomb_dickman_32.py (checkpoint format v13, plan in 150000/gd_rigorous_ckpt_150000/meta_v13.json), without a wrapper. The checkpoint archive is gd_rigorous_ckpt_150000.tar.gz, 2,231,567,879 bytes, SHA-256 6455e6b9bef0aa5880e8f4ee0141305f8f8dc4ee3cc00206eafb994c70ae2948. The full Arb re-audit of all 981,725 nodes was not run; this is stated in audit/11-150000.md and RELEASE_v150000.md. Archived as Zenodo record 25365305 (version DOI 10.5281/zenodo.25365305). The previous 100,000-digit release is Zenodo record 24658344; the 75,000-digit release is Zenodo record 24567561."
 }
