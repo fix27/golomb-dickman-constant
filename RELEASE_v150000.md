@@ -105,7 +105,7 @@ than an unconditional `OK`.
 | metadata/tuning/file-set/manifest tests | PASS |
 | independent Arb replay of all 981,725 nodes | **NOT_RUN** (no sample for 150k in this release) |
 | independent mpmath quadrature for the 150,000-digit range | **NOT_RUN** (earlier 320-digit agreement covers the identical 100,000-digit prefix) |
-| exhaustive prime-prefix scan for `100001 <= n <= 150000` | **NOT_RUN** (earlier scan through 100,000 finds `91528`, probable prime) |
+| exhaustive prime-prefix scan for `100001 <= n <= 150000` | **PASS (probable-prime scan, local artifacts)** - sieve to 10^6 left 2,031 candidates; all 2,031 tested (MR base 2 then BPSW for survivors, gmpy2 2.3.2). Result: COMPLETE, one probable-prime prefix found at `n=114087`. Not a primality proof (no ECPP/APR-CL). Artifacts/log: `Default Project\improved\golomb_dickman\golomb_150000_prime_scan_handoff` (`prefix150_prime_scan.json`, `logs/scan150_20261221_160212.log`). |
 | MathWorld digit-count table first four columns | PASS (reproduced from the certified string) |
 | PDF compilation of `paper/main-150000.tex` | PASS (Tectonic 0.17.0) |
 

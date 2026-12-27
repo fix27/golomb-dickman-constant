@@ -1116,9 +1116,19 @@ lengths and found one additional length:
 No other probable-prime prefix with $n\le 100\,000$ was found in that
 scan. The scan used deterministic compositeness elimination by residues
 modulo all primes $p\le 10^7$ and tested every survivor with FLINT's
-BPSW probable-prime test. \emph{No prime-prefix scan was run for
-$100\,001\le n\le 150\,000$ for this paper}; therefore no claim is made
-about prime prefixes in that range.
+BPSW probable-prime test.
+
+A separate local exhaustive probable-prime scan was later run for
+$100\,001\le n\le 150\,000$ (small-prime sieve to $10^6$, then
+Miller--Rabin base 2 and BPSW for survivors; gmpy2 2.3.2; handoff
+artifacts in \texttt{Default Project\textbackslash improved\textbackslash
+golomb\_dickman\textbackslash golomb\_150000\_prime\_scan\_handoff},
+log \texttt{scan150\_20261221\_160212.log}, result
+\texttt{prefix150\_prime\_scan.json}). The sieve left $2031$ candidates;
+all $2031$ were tested, with result \texttt{COMPLETE}. One probable-prime
+prefix was found: $n=114087$. This is BPSW/MR evidence, not an
+ECPP/APR-CL primality proof, and it was not part of the original
+150{,}000-digit release audit.
 
 \paragraph{Status of the new value from the 100k scan.}
 The integer $N_{91\,528}$ is a \emph{probable prime} (BPSW), not a

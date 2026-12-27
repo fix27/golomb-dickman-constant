@@ -76,9 +76,8 @@ the project uses numeric release versions matching the certified digit count
 - Independent mpmath quadrature for the 150,000-digit range: **NOT_RUN**
   (earlier 320-digit agreement covers only the identical 100,000-digit
   prefix reported previously).
-- Exhaustive prime-prefix scan for `100001 <= n <= 150000`: **NOT_RUN**.
-- Overall release status: **INCOMPLETE**, not `PASS`. This extends a
-  published computation; no record or priority is claimed.
+- Exhaustive prime-prefix scan for `100001 <= n <= 150000`: **completed as a separate local probable-prime scan** (artifacts in `Default Project\improved\golomb_dickman\golomb_150000_prime_scan_handoff`). Sieve to 10^6 left 2,031 candidates; all 2,031 tested (MR base 2, then BPSW for survivors; gmpy2 2.3.2). Result: COMPLETE, one probable-prime prefix at `n=114087`. This is BPSW/MR evidence, not an ECPP/APR-CL primality proof.
+- Overall release status remains **INCOMPLETE** for the original 150000-digit release record (other NOT_RUN checks remain: full Arb replay / 150k-range mpmath quadrature). This extends a published computation; no record or priority is claimed.
 
 ## [100000] - 2026-11-29
 
