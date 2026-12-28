@@ -46,7 +46,9 @@ Tectonic 0.17.0. Earlier releases did not commit PDFs.
   statistics are consequences of the certified string, not of a
   floating-point computation;
 - the first 100,000 digits carry the earlier exhaustive prime-prefix scan;
-  the range $100{,}001\le n\le150{,}000$ was not scanned.
+  a separate exhaustive probable-prime scan of
+  $100{,}001\le n\le150{,}000$ found the additional probable-prime length
+  $n=114{,}087$ (BPSW/Miller--Rabin; no ECPP/APR-CL proof).
 
 ## What it does not claim
 
@@ -55,7 +57,10 @@ Tectonic 0.17.0. Earlier releases did not commit PDFs.
 - the independent Arb re-audit of all 981,725 nodes was not executed; the
   overall status is `INCOMPLETE`, not `PASS`;
 - no claim about the normality of $\lambda$ or about priority/record;
-- no prime-prefix claim for lengths above 100,000.
+- no proved-prime claim for the probable-prime prefix lengths
+  $91{,}528$ and $114{,}087$; both rest on BPSW/Miller--Rabin evidence,
+  and the $100{,}001\le n\le150{,}000$ scan was not part of the original
+  150,000-digit release audit.
 
 Full protocol semantics and the complete list of caveats are in
 [`../verification/README.md`](../verification/README.md),

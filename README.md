@@ -312,8 +312,10 @@ overall status is `INCOMPLETE`, not `PASS`. The first 100,000 digits are
 byte-identical to the trusted 100,000-digit certificate; the earlier
 exhaustive scan of that prefix reproduces the six OEIS/MathWorld prime-prefix
 lengths and finds one additional probable prime at $n=91{,}528$ (BPSW; no
-ECPP/APR-CL proof). The range $100{,}001\le n\le 150{,}000$ was not scanned
-for prime prefixes. Earlier 75,000-, 50,000- and 40,000-digit results are
+ECPP/APR-CL proof). A separate exhaustive probable-prime scan of
+$100{,}001\le n\le 150{,}000$ tested all 2,031 surviving candidates and found
+one further probable prime at $n=114{,}087$ (BPSW/Miller–Rabin; no
+ECPP/APR-CL proof). Earlier 75,000-, 50,000- and 40,000-digit results are
 preserved in `75000/`, `50000/` and `40000/`. This extends a published
 computation; no record or priority is claimed.
 
